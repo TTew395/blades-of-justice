@@ -4,9 +4,9 @@ window.Sprites = (() => {
   const images = {};
   let metalPattern = null;
 
-  function loadSVG(name) {
+  function loadPNG(name) {
     const img = new Image();
-    img.src = `assets/${name}.svg?v=${bust}`;
+    img.src = `assets/${name}.png?v=${bust}`;
     images[name] = img;
     return img;
   }
@@ -26,7 +26,7 @@ window.Sprites = (() => {
     'barrels',
     'metal_wall',
     'galaxy',
-  ].forEach(loadSVG);
+  ].forEach(loadPNG);
 
   function ready(img) {
     return img && img.complete && img.naturalWidth > 0;
