@@ -1,4 +1,4 @@
-// Carbot StarCrafts: Blades of Justice — Transparent SVG & Texture Asset Renderer
+// Carbot StarCrafts: Blades of Justice — Multi-frame Sprite Strip & PNG Asset Renderer
 window.Sprites = (() => {
   const bust = Date.now();
   const images = {};
@@ -13,12 +13,19 @@ window.Sprites = (() => {
 
   [
     'zealot',
+    'zealot_idle',
+    'zealot_run',
+    'zealot_attack',
+    'zealot_jump',
     'blade_arc',
     'zealot_portrait',
     'marine',
+    'marine_walk',
+    'marine_shoot',
     'marauder',
     'liberator',
     'zergling',
+    'zergling_run',
     'boss',
     'mineral',
     'pylon',
@@ -30,6 +37,12 @@ window.Sprites = (() => {
 
   function ready(img) {
     return img && img.complete && img.naturalWidth > 0;
+  }
+
+  function drawFrame(ctx, img, cellW, cellH, frameIdx, dx, dy, dw, dh) {
+    const totalFrames = Math.max(1, Math.floor(img.naturalWidth / cellW));
+    const idx = ((frameIdx % totalFrames) + totalFrames) % totalFrames;
+    ctx.drawImage(img, idx * cellW, 0, cellW, cellH, dx, dy, dw, dh);
   }
 
   function getMetalPattern(ctx) {
@@ -49,7 +62,6 @@ window.Sprites = (() => {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Swirling blue spiral galaxy SVG
     if (ready(images.galaxy)) {
       ctx.save();
       const gx = 240 - ((cameraX * 0.08) % 140);
@@ -60,7 +72,6 @@ window.Sprites = (() => {
       ctx.restore();
     }
 
-    // Glowing cyan-rimmed stars
     for (let i = 0; i < 34; i++) {
       const sx = ((i * 197 - cameraX * 0.12) % W + W) % W;
       const sy = (i * 89 + 22) % (H * 0.85);
@@ -75,7 +86,6 @@ window.Sprites = (() => {
       ctx.fill();
     }
 
-    // Midground dark-grey Terran base machinery & curved pipes
     ctx.save();
     for (let i = 0; i < 8; i++) {
       const mx = ((i * 340 - cameraX * 0.35) % (W + 380) + (W + 380)) % (W + 380) - 190;
@@ -198,9 +208,7 @@ window.Sprites = (() => {
     ctx.translate(cx, cy);
     ctx.scale(p.facing, 1);
 
-    const running = p.onGround && Math.abs(p.vx) > 25;
-    const bob = running ? Math.abs(Math.sin(time * 16)) * -3 : Math.sin(time * 4) * 0.8;
-    const lean = p.dashing ? 0.22 : p.wallSliding ? -0.14 : (p.vx / 350) * 0.1;
+    const lean = p.dashing ? 0.22 : p.wallSliding ? -0.14 : 0;
     ctx.rotate(lean);
 
     if (p.shield > 0 && (p.shieldFlash > 0 || p.diveSlam)) {
@@ -213,20 +221,27 @@ window.Sprites = (() => {
       ctx.restore();
     }
 
-    if (ready(images.zealot)) {
-      ctx.drawImage(images.zealot, -32, -33 + bob, 64, 64);
-    }
-
-    if (p.attackTimer > 0 && !p.diveSlam && ready(images.blade_arc)) {
+    if (p.attackTimer > 0 && !p.diveSlam && ready(images.zealot_attack)) {
       const prog = 1 - p.attackTimer / p.attackDuration;
-      const alpha = Math.max(0, 1 - prog * 0.75);
-      const flipY = p.attackCombo % 2 === 1 ? -1 : 1;
-      ctx.save();
-      ctx.translate(4, 0 + bob);
-      ctx.scale(1, flipY);
-      ctx.globalAlpha *= alpha;
-      ctx.drawImage(images.blade_arc, 0, -20, 72, 40);
-      ctx.restore();
+      const frame = Math.min(5, Math.floor(prog * 6));
+      drawFrame(ctx, images.zealot_attack, 80, 64, frame, -40, -39, 80, 64);
+      if (ready(images.blade_arc)) {
+        ctx.save();
+        ctx.globalAlpha *= Math.max(0, 1 - prog * 0.75);
+        ctx.drawImage(images.blade_arc, 4, -18, 66, 36);
+        ctx.restore();
+      }
+    } else if (!p.onGround && ready(images.zealot_jump)) {
+      const frame = p.vy < -150 ? 0 : p.vy < 150 ? 1 : 2;
+      drawFrame(ctx, images.zealot_jump, 64, 64, frame, -32, -39, 64, 64);
+    } else if (Math.abs(p.vx) > 25 && ready(images.zealot_run)) {
+      const frame = Math.floor(time * 14);
+      drawFrame(ctx, images.zealot_run, 64, 64, frame, -32, -39, 64, 64);
+    } else if (ready(images.zealot_idle)) {
+      const frame = Math.floor(time * 5);
+      drawFrame(ctx, images.zealot_idle, 64, 64, frame, -32, -39, 64, 64);
+    } else if (ready(images.zealot)) {
+      ctx.drawImage(images.zealot, -32, -33, 64, 64);
     }
 
     ctx.restore();
@@ -238,24 +253,35 @@ window.Sprites = (() => {
   }
 
   function drawZergling(ctx, e, time) {
-    if (!ready(images.zergling)) return;
     ctx.save();
     ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
     ctx.scale(e.facing, 1);
-    const hop = Math.abs(Math.sin(time * 16 + e.x * 0.05)) * -4;
     if (e.hitFlash > 0) ctx.filter = 'brightness(4)';
-    ctx.drawImage(images.zergling, -24, -20 + hop, 48, 40);
+    if (ready(images.zergling_run)) {
+      const frame = Math.floor(time * 14 + e.x * 0.1);
+      drawFrame(ctx, images.zergling_run, 48, 48, frame, -24, -32, 48, 48);
+    } else if (ready(images.zergling)) {
+      ctx.drawImage(images.zergling, -24, -20, 48, 40);
+    }
     ctx.restore();
   }
 
   function drawMarine(ctx, e, time) {
-    if (!ready(images.marine)) return;
     ctx.save();
     ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
     ctx.scale(e.facing, 1);
-    const walk = Math.abs(e.vx) > 5 ? Math.abs(Math.sin(time * 14)) * -2 : 0;
     if (e.hitFlash > 0) ctx.filter = 'brightness(5)';
-    ctx.drawImage(images.marine, -24, -24 + walk, 48, 48);
+
+    if ((e.shootFlash > 0 || e.burstLeft > 0) && ready(images.marine_shoot)) {
+      const frame = Math.floor(time * 16);
+      drawFrame(ctx, images.marine_shoot, 48, 48, frame, -24, -26, 48, 48);
+    } else if (ready(images.marine_walk)) {
+      const frame = Math.abs(e.vx) > 5 ? Math.floor(time * 10 + e.x * 0.05) : 0;
+      drawFrame(ctx, images.marine_walk, 48, 48, frame, -24, -26, 48, 48);
+    } else if (ready(images.marine)) {
+      ctx.drawImage(images.marine, -24, -24, 48, 48);
+    }
+
     if (e.shootFlash > 0) {
       ctx.fillStyle = '#ffe566';
       ctx.beginPath();
