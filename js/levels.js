@@ -2,8 +2,8 @@
 window.LEVELS = [
   {
     id: 1,
-    name: '1. Space Platform Alpha',
-    subtitle: 'Stepped Decks, Wall-Shafts & Marines',
+    name: '1. Outskirts Space Platform',
+    subtitle: 'Your journey begins...',
     bgTop: '#040717',
     bgBottom: '#0a102b',
     width: 3600,
@@ -67,7 +67,7 @@ window.LEVELS = [
   {
     id: 2,
     name: '2. Bunker Canyon',
-    subtitle: 'Deep Shafts, Barrels & Terran Squads',
+    subtitle: 'The Terrans know you're coming.',
     bgTop: '#05081a',
     bgBottom: '#111633',
     width: 3800,
@@ -127,7 +127,7 @@ window.LEVELS = [
   {
     id: 3,
     name: '3. Skyway Platforms',
-    subtitle: 'Liberator Airspace & High Catwalks',
+    subtitle: 'Defenses grow stronger...',
     bgTop: '#04081c',
     bgBottom: '#0d1a3a',
     width: 3900,
@@ -179,7 +179,7 @@ window.LEVELS = [
   {
     id: 4,
     name: '4. The Gauntlet',
-    subtitle: 'Tribute to Levels 7 & 13 — Heavy Terran Resistance',
+    subtitle: 'You near the Command Center.',
     bgTop: '#070614',
     bgBottom: '#1a1026',
     width: 4100,
@@ -237,8 +237,8 @@ window.LEVELS = [
   },
   {
     id: 5,
-    name: '5. Command Core',
-    subtitle: 'Approach Gauntlet & Boss: Mega-Thor MK.II',
+    name: '5. Command Center',
+    subtitle: 'Take down their base!',
     bgTop: '#050614',
     bgBottom: '#161126',
     width: 2800,
@@ -279,7 +279,7 @@ window.LEVELS = [
       { type: 'liberator', x: 1500, y: 110, patrol: [1360, 1680] },
     ],
     boss: {
-      name: 'MEGA-THOR MK.II',
+      name: 'HEAVY ARMORED UNIT: THOR',
       x: 2490,
       y: 396,
       w: 76,
