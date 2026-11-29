@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 40" width="72" height="40">
+  <!-- Outer bright-cyan crescent -->
+  <path d="M4 8 Q38 2 68 18 Q38 36 6 30 Q34 24 44 18 Q30 12 4 8 Z" fill="#38cfff"/>
+  <!-- Inner pure-white tapered swoosh -->
+  <path d="M10 12 Q38 7 63 18 Q38 31 12 26 Q32 22 41 18 Q28 15 10 12 Z" fill="#ffffff"/>
+</svg>
