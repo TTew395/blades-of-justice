@@ -72,9 +72,11 @@ window.Sprites = (() => {
       ctx.restore();
     }
 
-    for (let i = 0; i < 34; i++) {
-      const sx = ((i * 197 - cameraX * 0.12) % W + W) % W;
-      const sy = (i * 89 + 22) % (H * 0.85);
+    for (let i = 0; i < 38; i++) {
+      const hashX = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const hashY = Math.abs(Math.sin(i * 78.233) * 19341.123) % 1;
+      const sx = ((hashX * W - cameraX * 0.12) % W + W) % W;
+      const sy = 18 + hashY * (H * 0.72);
       const twinkle = 0.65 + Math.sin(time * 2.5 + i) * 0.3;
       ctx.fillStyle = `rgba(76, 200, 255, ${0.22 * twinkle})`;
       ctx.beginPath();
