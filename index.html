@@ -16,6 +16,7 @@
       </div>
       <div class="top-actions">
         <button id="btn-stages" class="ui-btn" title="Stage Select">Stages</button>
+        <button id="btn-controls" class="ui-btn" title="Configure Controls">⚙ Controls</button>
         <button id="btn-mute" class="ui-btn" title="Toggle Sound">🔊 Sound: ON</button>
         <button id="btn-restart" class="ui-btn" title="Restart Stage (R)">↺ Restart</button>
       </div>
@@ -23,16 +24,24 @@
 
     <main class="game-stage">
       <canvas id="game-canvas" width="960" height="540"></canvas>
+
+      <div id="controls-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="controls-title">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="controls-title">CONFIGURE CONTROLS</h2>
+            <button id="btn-close-controls" class="ui-btn">✕</button>
+          </div>
+          <p class="modal-hint">Click any action button, then press a new key to rebind.</p>
+          <div id="keybind-list" class="keybind-list"></div>
+          <div class="modal-footer">
+            <button id="btn-reset-controls" class="ui-btn">Reset Defaults</button>
+            <button id="btn-done-controls" class="ui-btn primary">Done</button>
+          </div>
+        </div>
+      </div>
     </main>
 
-    <footer class="controls-bar">
-      <div class="control-group"><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Move</div>
-      <div class="control-group"><kbd>Z</kbd> / <kbd>Space</kbd> / <kbd>/</kbd> Jump &amp; Wall-Jump</div>
-      <div class="control-group"><kbd>X</kbd> / <kbd>.</kbd> / <kbd>J</kbd> Psi-Blade</div>
-      <div class="control-group"><kbd>↓</kbd> + <kbd>X</kbd> (Air) Dive-Slam</div>
-      <div class="control-group"><kbd>Shift</kbd> / <kbd>C</kbd> Zealot Charge</div>
-      <div class="control-group"><kbd>P</kbd> Pause · <kbd>R</kbd> Retry</div>
-    </footer>
+    <footer id="controls-footer" class="controls-bar"></footer>
   </div>
 
   <script src="js/audio.js"></script>
