@@ -6,7 +6,6 @@ window.Sprites = (() => {
     else ctx.rect(x, y, w, h);
   }
 
-  // Pre-rendered seamless Carbot riveted metal plate texture (matches screenshots)
   let metalPattern = null;
   function getMetalPattern(ctx) {
     if (metalPattern) return metalPattern;
@@ -15,11 +14,9 @@ window.Sprites = (() => {
     tile.height = 128;
     const t = tile.getContext('2d');
 
-    // Base medium grey metal
     t.fillStyle = '#85878d';
     t.fillRect(0, 0, 128, 128);
 
-    // Overlapping asymmetrical Carbot armor plates
     t.fillStyle = '#7b7d83';
     t.fillRect(4, 6, 56, 48);
     t.fillRect(68, 58, 54, 64);
@@ -28,7 +25,6 @@ window.Sprites = (() => {
     t.fillRect(64, 4, 58, 46);
     t.fillRect(6, 62, 54, 58);
 
-    // Hand-drawn dark panel seam lines
     t.strokeStyle = '#33353b';
     t.lineWidth = 2;
     t.strokeRect(4, 6, 56, 48);
@@ -36,19 +32,14 @@ window.Sprites = (() => {
     t.strokeRect(6, 62, 54, 58);
     t.strokeRect(68, 58, 54, 64);
 
-    // Tiny square rivets/bolts in plate corners
     t.fillStyle = '#484a52';
-    const rivets = [
+    [
       [10, 12], [52, 12], [10, 46], [52, 46],
       [70, 10], [114, 10], [70, 42], [114, 42],
       [12, 68], [52, 68], [12, 112], [52, 112],
       [74, 64], [114, 64], [74, 114], [114, 114],
-    ];
-    rivets.forEach(([rx, ry]) => {
-      t.fillRect(rx, ry, 4, 4);
-    });
+    ].forEach(([rx, ry]) => t.fillRect(rx, ry, 4, 4));
 
-    // Subtle hand-drawn scratch marks
     t.strokeStyle = 'rgba(40, 42, 48, 0.45)';
     t.lineWidth = 1.2;
     t.beginPath();
@@ -61,18 +52,16 @@ window.Sprites = (() => {
     return metalPattern;
   }
 
-  // Deep space + swirling blue spiral galaxy + dark base pipes/windows (matches screenshots)
   function drawBackground(ctx, W, H, cameraX, level, time) {
-    // Deep midnight space sky
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, level.bgTop || '#040717');
     grad.addColorStop(1, level.bgBottom || '#0a102b');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Swirling blue spiral galaxy in lower-left parallax
+    // Swirling blue spiral galaxy
     ctx.save();
-    const gx = 240 - ((cameraX * 0.08) % 120);
+    const gx = 240 - ((cameraX * 0.08) % 140);
     const gy = H - 155;
     ctx.translate(gx, gy);
     ctx.rotate(-0.22);
@@ -85,7 +74,6 @@ window.Sprites = (() => {
     ctx.ellipse(0, 0, 210, 95, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Spiral arms
     ctx.strokeStyle = 'rgba(110, 185, 255, 0.22)';
     ctx.lineWidth = 10;
     for (let arm = 0; arm < 2; arm++) {
@@ -102,8 +90,8 @@ window.Sprites = (() => {
     }
     ctx.restore();
 
-    // Glowing cyan-rimmed cartoon stars
-    for (let i = 0; i < 32; i++) {
+    // Glowing cyan-rimmed stars
+    for (let i = 0; i < 34; i++) {
       const sx = ((i * 197 - cameraX * 0.12) % W + W) % W;
       const sy = (i * 89 + 22) % (H * 0.85);
       const twinkle = 0.65 + Math.sin(time * 2.5 + i) * 0.3;
@@ -117,21 +105,19 @@ window.Sprites = (() => {
       ctx.fill();
     }
 
-    // Midground dark-grey Terran base machinery & pipes (matches screenshots)
+    // Midground dark-grey Terran base machinery & curved pipes
     ctx.save();
-    for (let i = 0; i < 7; i++) {
-      const mx = ((i * 340 - cameraX * 0.35) % (W + 360) + (W + 360)) % (W + 360) - 180;
+    for (let i = 0; i < 8; i++) {
+      const mx = ((i * 340 - cameraX * 0.35) % (W + 380) + (W + 380)) % (W + 380) - 190;
       const mh = 150 + (i % 3) * 70;
       const my = H - mh;
 
-      // Dark machinery block
       ctx.fillStyle = '#25272d';
       ctx.strokeStyle = '#14161b';
       ctx.lineWidth = 2.5;
       ctx.fillRect(mx, my, 120, mh);
       ctx.strokeRect(mx, my, 120, mh);
 
-      // Curved pipe connecting out
       ctx.strokeStyle = '#2f323a';
       ctx.lineWidth = 18;
       ctx.beginPath();
@@ -146,7 +132,64 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
-  // Ground & platform blocks with riveted grey wall texture + beveled blue-grey top deck
+  // Video-style world structures: dark interior walls with tall windows, support pillars, stacked barrels
+  function drawStructures(ctx, level) {
+    if (!level.structures) return;
+    level.structures.forEach((s) => {
+      if (s.type === 'interior') {
+        // Dark charcoal riveted interior wall with tall vertical space windows (Screenshot 3)
+        ctx.save();
+        ctx.fillStyle = '#24252a';
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeStyle = '#17181c';
+        ctx.lineWidth = 2;
+        for (let wx = s.x + 48; wx < s.x + s.w - 50; wx += 150) {
+          // Twin tall narrow windows showing dark space
+          ctx.fillStyle = '#05091d';
+          ctx.fillRect(wx, s.y + 36, 28, 120);
+          ctx.fillRect(wx + 36, s.y + 36, 28, 120);
+          ctx.strokeRect(wx, s.y + 36, 28, 120);
+          ctx.strokeRect(wx + 36, s.y + 36, 28, 120);
+
+          // Stars inside window
+          ctx.fillStyle = '#9ee8ff';
+          ctx.beginPath();
+          ctx.arc(wx + 14, s.y + 72, 1.8, 0, Math.PI * 2);
+          ctx.arc(wx + 50, s.y + 115, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (s.type === 'pillar') {
+        // Support pillar under elevated catwalk (Screenshot 4)
+        ctx.save();
+        ctx.fillStyle = '#404249';
+        ctx.strokeStyle = '#1b1d22';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+        ctx.fillStyle = '#565962';
+        ctx.fillRect(s.x + 4, s.y, 6, s.h);
+        ctx.restore();
+      } else if (s.type === 'barrels') {
+        // Stacked dark-grey industrial barrels (Screenshot 2)
+        ctx.save();
+        ctx.strokeStyle = '#14161b';
+        ctx.lineWidth = 2;
+        const positions = [
+          [0, -20], [22, -20], [44, -20], [11, -38], [33, -38],
+        ];
+        positions.forEach(([dx, dy]) => {
+          ctx.fillStyle = '#383a40';
+          rr(ctx, s.x + dx, s.y + dy, 20, 20, 4);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4b4e57';
+          ctx.fillRect(s.x + dx + 3, s.y + dy + 4, 14, 3);
+        });
+        ctx.restore();
+      }
+    });
+  }
+
   function drawPlatform(ctx, plat) {
     if (plat.isBarrier) {
       ctx.fillStyle = 'rgba(255, 70, 70, 0.35)';
@@ -157,7 +200,6 @@ window.Sprites = (() => {
       return;
     }
 
-    // Main body: Carbot riveted metal plate pattern
     ctx.save();
     ctx.fillStyle = getMetalPattern(ctx);
     ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
@@ -165,7 +207,6 @@ window.Sprites = (() => {
     ctx.lineWidth = 2.5;
     ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
 
-    // Top beveled blue-grey walkway slab (matches screenshots)
     const deckH = Math.min(18, plat.h);
     ctx.fillStyle = '#9aa8bf';
     ctx.fillRect(plat.x - 2, plat.y, plat.w + 4, deckH * 0.6);
@@ -176,7 +217,6 @@ window.Sprites = (() => {
     ctx.lineWidth = 2;
     ctx.strokeRect(plat.x - 2, plat.y, plat.w + 4, deckH);
 
-    // Etched sci-fi deck seam lines
     ctx.strokeStyle = '#536075';
     ctx.lineWidth = 1.5;
     for (let sx = plat.x + 44; sx < plat.x + plat.w - 16; sx += 64) {
@@ -188,7 +228,6 @@ window.Sprites = (() => {
       ctx.stroke();
     }
 
-    // Decorative dark-grey wall box on tall walls (like Screenshot 1 & 4)
     if (plat.h >= 120 && plat.w >= 140) {
       ctx.fillStyle = '#54565c';
       ctx.strokeStyle = '#25272c';
@@ -199,8 +238,7 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
-  // Bob the Zealot — exact match to screenshots:
-  // tall smooth pale-lavender egg head, cyan eye-mask, golden-yellow stubby body, white/cyan psi-blades
+  // Bob the Zealot — video-accurate tapered horizontal crescent blade arc!
   function drawZealot(ctx, p, time) {
     ctx.save();
     const cx = p.x + p.w / 2;
@@ -215,7 +253,6 @@ window.Sprites = (() => {
     const lean = p.dashing ? 0.22 : p.wallSliding ? -0.14 : (p.vx / 350) * 0.1;
     ctx.rotate(lean);
 
-    // Shield shimmer
     if (p.shield > 0 && (p.shieldFlash > 0 || p.diveSlam)) {
       ctx.save();
       ctx.strokeStyle = p.diveSlam ? '#6bf4ff' : 'rgba(56, 232, 255, 0.55)';
@@ -229,15 +266,11 @@ window.Sprites = (() => {
     ctx.strokeStyle = '#141824';
     ctx.lineWidth = 2.4;
 
-    // Stubby golden-yellow Carbot legs
     const legSwing = running ? Math.sin(time * 16) * 7 : (!p.onGround ? 4 : 0);
     ctx.fillStyle = '#d9a41e';
-    rr(ctx, -9 - legSwing * 0.65, 10, 8, 12, 4);
-    ctx.fill(); ctx.stroke();
-
+    rr(ctx, -9 - legSwing * 0.65, 10, 8, 12, 4); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#f2bf26';
-    rr(ctx, 1 + legSwing * 0.65, 10, 8, 12, 4);
-    ctx.fill(); ctx.stroke();
+    rr(ctx, 1 + legSwing * 0.65, 10, 8, 12, 4); ctx.fill(); ctx.stroke();
 
     // Back Psi-Blade
     ctx.save();
@@ -252,27 +285,26 @@ window.Sprites = (() => {
     ctx.fill(); ctx.stroke();
     ctx.restore();
 
-    // Golden-yellow Protoss body
+    // Golden-yellow body
     ctx.strokeStyle = '#141824';
     ctx.lineWidth = 2.5;
     ctx.fillStyle = '#f2bf26';
     rr(ctx, -11, -7 + bob, 22, 20, 8);
     ctx.fill(); ctx.stroke();
 
-    // Small cyan chest dot
     ctx.fillStyle = '#4ce8ff';
     ctx.beginPath();
     ctx.arc(4, 1 + bob, 2.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tall smooth pale-lavender egg-shaped Protoss head (matches screenshots!)
+    // Tall smooth pale-lavender egg head
     ctx.fillStyle = '#c7c9e6';
     ctx.beginPath();
     ctx.ellipse(0, -17 + bob, 11, 14, -0.08, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Iconic bright-cyan Carbot angry eye-mask (M-shaped visor)
+    // Bright cyan M-shaped eye-mask
     ctx.fillStyle = '#4ce8ff';
     ctx.strokeStyle = '#141824';
     ctx.lineWidth = 2;
@@ -287,16 +319,14 @@ window.Sprites = (() => {
     ctx.fill();
     ctx.stroke();
 
-    // Front Psi-Blade (white core + cyan glow)
+    // Front Psi-Blade
     const attacking = p.attackTimer > 0;
-    const bladeLen = attacking ? 30 : 17;
+    const bladeLen = attacking ? 28 : 17;
     ctx.save();
     ctx.translate(10, 0 + bob);
     if (p.diveSlam) ctx.rotate(Math.PI / 2.1);
-    else if (attacking) {
-      const prog = 1 - p.attackTimer / p.attackDuration;
-      ctx.rotate(p.attackCombo % 2 === 0 ? -1.2 + prog * 2.4 : 1.1 - prog * 2.2);
-    } else ctx.rotate(0.2);
+    else if (attacking) ctx.rotate(p.attackCombo % 2 === 0 ? -0.15 : 0.15);
+    else ctx.rotate(0.2);
 
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#38e8ff';
@@ -312,28 +342,43 @@ window.Sprites = (() => {
     ctx.shadowBlur = 0;
     ctx.restore();
 
-    // Wide white-and-cyan crescent slash wave (matches Screenshot 1 & 3!)
+    // Video-accurate tapered horizontal crescent slash wave (Screenshots 1 & 3!)
     if (attacking && !p.diveSlam) {
       const prog = 1 - p.attackTimer / p.attackDuration;
+      const alpha = Math.max(0, 1 - prog * 0.75);
+      const flipY = p.attackCombo % 2 === 1 ? -1 : 1;
       ctx.save();
-      ctx.strokeStyle = `rgba(56, 232, 255, ${1 - prog * 0.8})`;
-      ctx.lineWidth = 9 * (1 - prog * 0.4);
-      ctx.beginPath();
-      ctx.arc(10, -1, 34, -0.95, 0.95);
-      ctx.stroke();
+      ctx.translate(8, 0 + bob);
+      ctx.scale(1, flipY);
+      ctx.globalAlpha *= alpha;
 
-      ctx.strokeStyle = `rgba(255, 255, 255, ${1 - prog * 0.7})`;
-      ctx.lineWidth = 4.5 * (1 - prog * 0.4);
+      // Outer bright-cyan crescent
+      ctx.fillStyle = '#38cfff';
       ctx.beginPath();
-      ctx.arc(12, -1, 34, -0.85, 0.85);
-      ctx.stroke();
+      ctx.moveTo(-6, -12);
+      ctx.quadraticCurveTo(28, -16, 56, -2);
+      ctx.quadraticCurveTo(28, 14, -4, 10);
+      ctx.quadraticCurveTo(24, 4, 34, -2);
+      ctx.quadraticCurveTo(20, -8, -6, -12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Inner pure-white tapered swoosh
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.quadraticCurveTo(28, -11, 51, -2);
+      ctx.quadraticCurveTo(28, 9, 2, 6);
+      ctx.quadraticCurveTo(22, 2, 31, -2);
+      ctx.quadraticCurveTo(18, -5, 0, -8);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
 
     ctx.restore();
   }
 
-  // Bob's lavender head icon for the top-left HUD (matches all 4 screenshots!)
   function drawZealotPortrait(ctx, x, y) {
     ctx.save();
     ctx.translate(x, y);
@@ -357,12 +402,17 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
-  // Carbot Zergling
   function drawZergling(ctx, e, time) {
     ctx.save();
     ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
     ctx.scale(e.facing, 1);
-    if (e.hitFlash > 0) ctx.filter = 'brightness(3)';
+    if (e.hitFlash > 0) {
+      ctx.fillStyle = '#ffffff';
+      rr(ctx, -15, -13, 30, 26, 10);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
 
     const hop = Math.abs(Math.sin(time * 16 + e.x * 0.05)) * -4;
     ctx.lineWidth = 2.4;
@@ -399,18 +449,11 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
-  // Carbot Marine — exact match to screenshots:
-  // round bright-blue suit, huge pure-white rounded visor, stubby dark gun, white hit-flash
   function drawMarine(ctx, e, time) {
     ctx.save();
     ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
     ctx.scale(e.facing, 1);
 
-    const walk = Math.abs(e.vx) > 5 ? Math.sin(time * 14) * 4 : 0;
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = '#141824';
-
-    // Pure white hit-flash silhouette (like Screenshot 3)
     if (e.hitFlash > 0) {
       ctx.fillStyle = '#ffffff';
       rr(ctx, -14, -15, 28, 34, 12);
@@ -419,22 +462,22 @@ window.Sprites = (() => {
       return;
     }
 
-    // Stubby blue legs
+    const walk = Math.abs(e.vx) > 5 ? Math.sin(time * 14) * 4 : 0;
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#141824';
+
     ctx.fillStyle = '#2474c9';
     rr(ctx, -8 - walk * 0.5, 9, 7, 10, 3); ctx.fill(); ctx.stroke();
     rr(ctx, 1 + walk * 0.5, 9, 7, 10, 3); ctx.fill(); ctx.stroke();
 
-    // Round bright-blue Carbot Marine body
     ctx.fillStyle = '#2f8be8';
     rr(ctx, -13, -14, 26, 26, 12);
     ctx.fill(); ctx.stroke();
 
-    // Huge pure-white rounded visor
     ctx.fillStyle = '#ffffff';
     rr(ctx, -1, -12, 13, 16, 6);
     ctx.fill(); ctx.stroke();
 
-    // Stubby dark Gauss rifle
     const recoil = e.shootFlash > 0 ? -3 : 0;
     ctx.fillStyle = '#2b2e36';
     rr(ctx, 5 + recoil, 0, 15, 7, 2);
@@ -449,8 +492,6 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
-  // Carbot Marauder — exact match to Screenshot 3 top-right:
-  // huge dark-charcoal rounded shoulders/arms, bright blue chest/face, angry eyes
   function drawMarauder(ctx, e, time) {
     ctx.save();
     ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
@@ -468,23 +509,19 @@ window.Sprites = (() => {
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = '#141824';
 
-    // Stubby dark legs
     ctx.fillStyle = '#2a2c32';
     rr(ctx, -11 - walk * 0.4, 12, 9, 11, 3); ctx.fill(); ctx.stroke();
     rr(ctx, 2 + walk * 0.4, 12, 9, 11, 3); ctx.fill(); ctx.stroke();
 
-    // Back huge dark shoulder sphere
     ctx.fillStyle = '#32343b';
     ctx.beginPath();
     ctx.arc(-13, -2, 11, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Blue Marauder torso
     ctx.fillStyle = '#2678d6';
     rr(ctx, -14, -14, 28, 28, 10);
     ctx.fill(); ctx.stroke();
 
-    // Dark helmet cap + angry eyes
     ctx.fillStyle = '#32343b';
     ctx.beginPath();
     ctx.arc(2, -12, 9, Math.PI, Math.PI * 2);
@@ -495,42 +532,39 @@ window.Sprites = (() => {
     ctx.arc(5, -9, 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Front huge dark-charcoal arm cannon sphere
     const recoil = e.shootFlash > 0 ? -4 : 0;
     ctx.fillStyle = '#32343b';
     ctx.beginPath();
     ctx.arc(12 + recoil, 1, 11, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
-
     ctx.restore();
   }
 
-  // Carbot Liberator — exact match to Screenshot 2:
-  // grey angular gunship + hanging turret + thin red laser targeting beam
+  // Video-accurate Carbot Liberator (Screenshot 2):
+  // Large angular grey gunship, curved blue turret wire, hanging barrel pod, long thin red laser beam
   function drawLiberator(ctx, e, time) {
     const cx = e.x + e.w / 2;
-    const cy = e.y + e.h / 2 + Math.sin(time * 4 + e.x * 0.05) * 3;
+    const cy = e.y + e.h / 2 + Math.sin(time * 3.5 + e.x * 0.05) * 3;
 
-    // Red laser targeting beam (drawn behind hull)
+    // Long thin red targeting laser beam (drawn from turret pod to target point)
     if (e.lockTimer > 0 && e.targetZone) {
       const z = e.targetZone;
       const pct = 1 - e.lockTimer / e.lockDuration;
       ctx.save();
-      ctx.strokeStyle = pct > 0.75 ? '#ff3333' : '#a81c1c';
-      ctx.lineWidth = pct > 0.75 ? 3 : 2;
+      ctx.strokeStyle = pct > 0.78 ? '#ff2b2b' : '#9c1414';
+      ctx.lineWidth = pct > 0.78 ? 3.5 : 2.2;
       ctx.beginPath();
-      ctx.moveTo(cx, cy + 16);
+      ctx.moveTo(cx - 2, cy + 28);
       ctx.lineTo(z.x, z.y);
       ctx.stroke();
 
-      ctx.strokeStyle = pct > 0.75 ? '#ff3b3b' : '#ff6644';
-      ctx.fillStyle = `rgba(255, 50, 50, ${0.1 + pct * 0.22})`;
+      // Subtle ground lock dot + warning ring
+      ctx.fillStyle = `rgba(255, 45, 45, ${0.15 + pct * 0.25})`;
+      ctx.strokeStyle = pct > 0.78 ? '#ff3b3b' : '#c93030';
       ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
-      ctx.setLineDash([]);
       ctx.restore();
     }
 
@@ -538,31 +572,48 @@ window.Sprites = (() => {
     ctx.translate(cx, cy);
     if (e.hitFlash > 0) ctx.filter = 'brightness(2.5)';
 
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.6;
     ctx.strokeStyle = '#141824';
 
-    // Hanging turret pod
-    ctx.fillStyle = '#9aa0a8';
-    rr(ctx, -6, 6, 12, 15, 4);
-    ctx.fill(); ctx.stroke();
-
-    // Angular grey gunship hull
-    ctx.fillStyle = '#7c8087';
+    // Curved blue energy wire on turret
+    ctx.strokeStyle = '#2fa8ff';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-28, -4);
-    ctx.lineTo(-10, -15);
-    ctx.lineTo(14, -15);
-    ctx.lineTo(28, -2);
-    ctx.lineTo(18, 9);
-    ctx.lineTo(-18, 9);
+    ctx.moveTo(-8, 12);
+    ctx.quadraticCurveTo(-18, 22, -6, 28);
+    ctx.stroke();
+
+    // Hanging pivoting turret pod
+    ctx.strokeStyle = '#141824';
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = '#aeb4bd';
+    rr(ctx, -9, 10, 14, 22, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4a4e57';
+    ctx.fillRect(-5, 28, 6, 6);
+
+    // Main large angular grey Liberator hull
+    ctx.fillStyle = '#757980';
+    ctx.beginPath();
+    ctx.moveTo(-36, -6);
+    ctx.lineTo(-14, -20);
+    ctx.lineTo(22, -20);
+    ctx.lineTo(38, -2);
+    ctx.lineTo(24, 12);
+    ctx.lineTo(-22, 12);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = '#52f2ff';
+    // Wing armor plate detail
+    ctx.fillStyle = '#8b9099';
     ctx.beginPath();
-    ctx.arc(-14, 10, 3, 0, Math.PI * 2);
-    ctx.arc(14, 10, 3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-20, -12);
+    ctx.lineTo(14, -12);
+    ctx.lineTo(24, 2);
+    ctx.lineTo(-14, 2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
     ctx.restore();
   }
 
@@ -646,14 +697,15 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
+  // Clean Warp Gate — NO emojis!
   function drawWarpGate(ctx, g, time, unlocked = true) {
     ctx.save();
     ctx.translate(g.x + g.w / 2, g.y + g.h / 2);
 
-    ctx.strokeStyle = unlocked ? '#38e8ff' : '#ff4d4d';
+    ctx.strokeStyle = unlocked ? '#38e8ff' : '#64748b';
     ctx.lineWidth = 3;
-    ctx.shadowColor = unlocked ? '#38e8ff' : '#ff4d4d';
-    ctx.shadowBlur = unlocked ? 14 : 6;
+    ctx.shadowColor = unlocked ? '#38e8ff' : 'transparent';
+    ctx.shadowBlur = unlocked ? 14 : 0;
     ctx.beginPath();
     ctx.ellipse(0, 0, 22, 34, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -661,28 +713,23 @@ window.Sprites = (() => {
 
     ctx.fillStyle = unlocked
       ? `rgba(56, 232, 255, ${0.25 + Math.sin(time * 6) * 0.1})`
-      : 'rgba(255, 60, 60, 0.18)';
+      : 'rgba(100, 116, 139, 0.18)';
     ctx.beginPath();
     ctx.ellipse(0, 0, 18, 30, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = unlocked ? '#e7b94a' : '#64748b';
+    ctx.strokeStyle = unlocked ? '#e7b94a' : '#475569';
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.arc(0, 0, 28, Math.PI * 0.85, Math.PI * 2.15);
     ctx.stroke();
 
-    if (!unlocked) {
-      ctx.fillStyle = '#ff6b6b';
-      ctx.font = 'bold 16px Segoe UI, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🔒', 0, 6);
-    }
     ctx.restore();
   }
 
   return {
     drawBackground,
+    drawStructures,
     drawPlatform,
     drawZealot,
     drawZealotPortrait,

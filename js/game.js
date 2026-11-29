@@ -280,12 +280,8 @@
     floatingTexts.push({ x, y, text, color, life: 1.0, maxLife: 1.0 });
   }
 
-  function remainingEnemiesCount() {
-    return enemies.length + (boss && boss.hp > 0 ? 1 : 0);
-  }
-
-  function allEnemiesDefeated() {
-    return remainingEnemiesCount() === 0;
+  function isGateUnlocked() {
+    return !boss || boss.hp <= 0;
   }
 
   function createPlayer(x, y) {
@@ -581,33 +577,16 @@
       bossActive = true; bossWarnTimer = 1.6; AudioFX.bossWarn();
     }
 
-    // Notify when all enemies are defeated!
-    if (!gateUnlockNotified && allEnemiesDefeated()) {
-      gateUnlockNotified = true;
-      AudioFX.checkpoint();
-      addFloatText(p.x + p.w / 2, p.y - 18, 'WARP GATE UNLOCKED!', '#38e8ff');
-    }
-
-    // Goal (Warp Gate) — requires all enemies defeated
-    if (aabb(p, level.goal)) {
-      if (allEnemiesDefeated()) {
-        score += 500;
-        if (score > bestScore) { bestScore = score; localStorage.setItem('boj_best_score', String(bestScore)); }
-        if (currentLevelIdx + 1 >= unlockedStage && currentLevelIdx + 1 < LEVELS.length) {
-          unlockedStage = currentLevelIdx + 2;
-          localStorage.setItem('boj_unlocked', String(unlockedStage));
-        }
-        AudioFX.victory();
-        state = currentLevelIdx + 1 < LEVELS.length ? 'stageclear' : 'victory';
-      } else if (gateHintCooldown <= 0) {
-        gateHintCooldown = 1.2;
-        addFloatText(
-          level.goal.x + 23,
-          level.goal.y - 14,
-          `DEFEAT ALL ENEMIES! (${remainingEnemiesCount()} LEFT)`,
-          '#ff6b6b'
-        );
+    // Goal (Warp Gate) — open on normal stages, or after Boss on Stage 5
+    if (isGateUnlocked() && aabb(p, level.goal)) {
+      score += 500;
+      if (score > bestScore) { bestScore = score; localStorage.setItem('boj_best_score', String(bestScore)); }
+      if (currentLevelIdx + 1 >= unlockedStage && currentLevelIdx + 1 < LEVELS.length) {
+        unlockedStage = currentLevelIdx + 2;
+        localStorage.setItem('boj_unlocked', String(unlockedStage));
       }
+      AudioFX.victory();
+      state = currentLevelIdx + 1 < LEVELS.length ? 'stageclear' : 'victory';
     }
   }
 
@@ -677,7 +656,15 @@
           e.cooldownTimer -= dt;
           if (e.cooldownTimer <= 0) {
             e.lockTimer = e.lockDuration;
-            e.targetZone = { x: p.x + p.w / 2, y: p.y + p.h / 2, r: 54 };
+            // Snap laser target to platform surface beneath player (like the video)
+            const tx = p.x + p.w / 2;
+            let ty = p.y + p.h;
+            for (const plat of plats) {
+              if (tx >= plat.x && tx <= plat.x + plat.w && plat.y >= p.y + p.h - 10) {
+                ty = Math.min(ty, plat.y);
+              }
+            }
+            e.targetZone = { x: tx, y: ty, r: 52 };
             AudioFX.liberatorLock();
           }
         }
@@ -784,9 +771,10 @@
     }
     ctx.translate(ox, oy);
 
+    Sprites.drawStructures(ctx, level);
     getActivePlatforms().forEach((plat) => Sprites.drawPlatform(ctx, plat));
     checkpoints.forEach((cp) => Sprites.drawPylon(ctx, cp, time));
-    Sprites.drawWarpGate(ctx, level.goal, time, allEnemiesDefeated());
+    Sprites.drawWarpGate(ctx, level.goal, time, isGateUnlocked());
     minerals.forEach((m) => { if (!m.collected) Sprites.drawMineral(ctx, m, time); });
 
     player.afterimages.forEach((a) => {
@@ -870,24 +858,19 @@
     Sprites.drawZealotPortrait(ctx, 28, 30);
     ctx.restore();
 
-    // Top-center Stage + Enemies Remaining pill
-    const rem = remainingEnemiesCount();
+    // Top-center Stage + Score pill
     ctx.fillStyle = 'rgba(10, 16, 30, 0.78)';
-    ctx.strokeStyle = rem === 0 ? '#38e8ff' : 'rgba(212, 166, 74, 0.45)';
+    ctx.strokeStyle = 'rgba(212, 166, 74, 0.45)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(W / 2 - 155, 14, 310, 42, 8);
-    else ctx.rect(W / 2 - 155, 14, 310, 42);
+    if (ctx.roundRect) ctx.roundRect(W / 2 - 155, 14, 310, 34, 8);
+    else ctx.rect(W / 2 - 155, 14, 310, 34);
     ctx.fill(); ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f6d586';
     ctx.font = 'bold 12px Segoe UI, sans-serif';
-    ctx.fillText(`${level.name.toUpperCase()}  ·  SCORE ${score}`, W / 2, 31);
-
-    ctx.fillStyle = rem === 0 ? '#38e8ff' : '#ff8585';
-    ctx.font = 'bold 12px Segoe UI, sans-serif';
-    ctx.fillText(rem === 0 ? 'WARP GATE UNLOCKED ✓' : `ENEMIES REMAINING: ${rem}`, W / 2, 48);
+    ctx.fillText(`${level.name.toUpperCase()}  ·  SCORE ${score}`, W / 2, 35);
 
     // Boss HP bar
     if (boss && bossActive && boss.hp > 0) {
