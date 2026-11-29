@@ -67,7 +67,7 @@ window.LEVELS = [
   {
     id: 2,
     name: '2. Bunker Canyon',
-    subtitle: 'The Terrans know you're coming.',
+    subtitle: "The Terrans know you're coming.",
     bgTop: '#05081a',
     bgBottom: '#111633',
     width: 3800,
