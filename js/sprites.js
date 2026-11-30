@@ -283,7 +283,8 @@ window.Sprites = (() => {
     const anim = e.attackTimer > 0
       ? (e.facing >= 0 ? 'zergling_attack_right' : 'zergling_attack_left')
       : (e.facing >= 0 ? 'zergling_run_right' : 'zergling_run_left');
-    const frame = Math.floor(time * 12 + e.x * 0.1) % 4;
+    const phase = Math.floor((e.id || 0) * 10);
+    const frame = (Math.floor(time * 12) + phase) % 4;
     if (!drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.62)) {
       if (ready(images.zergling)) ctx.drawImage(images.zergling, cx - 24, bottomY - 40, 48, 40);
     }
@@ -310,10 +311,11 @@ window.Sprites = (() => {
     if (e.shootFlash > 0) {
       const shootAnim = e.facing >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
       const frame = Math.floor((e.shootAnimTime || 0) / 0.05) % 2;
-      drawn = drawAnimFrame(ctx, shootAnim, frame, cx, bottomY, 0.54);
+      drawn = drawAnimFrame(ctx, shootAnim, frame, cx, bottomY, 0.52);
     } else {
-      const walkAnim = e.facing >= 0 ? 'marine_walk_right' : 'marine_walk_left';
-      const frame = Math.abs(e.vx) > 5 ? Math.floor(time * 12 + e.x * 0.05) : 0;
+      const walkAnim = e.vx >= 0 ? 'marine_walk_right' : 'marine_walk_left';
+      const phase = Math.floor((e.id || 0) * 10);
+      const frame = Math.abs(e.vx) > 5 ? (Math.floor(time * 12) + phase) % 7 : 0;
       drawn = drawAnimFrame(ctx, walkAnim, frame, cx, bottomY, 0.52);
     }
 
