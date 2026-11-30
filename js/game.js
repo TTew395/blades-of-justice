@@ -759,7 +759,7 @@
           if (e.burstLeft > 0) {
             e.burstTimer -= dt;
             if (e.burstTimer <= 0) {
-              e.burstLeft--; e.burstTimer = 0.14; e.shootFlash = 0.10; e.shootAnimTime = 0;
+              e.burstLeft--; e.burstTimer = 0.10; e.shootFlash = 0.10; e.shootAnimTime = 0;
               AudioFX.marineShot();
               projectiles.push({
                 x: e.x + e.w / 2 + e.facing * 16, y: e.y + 18, w: 10, h: 5,
@@ -768,12 +768,12 @@
             }
           } else {
             e.shootTimer -= dt;
-            if (e.shootTimer <= 0) { e.burstLeft = 3; e.burstTimer = 0; e.shootTimer = 1.65; }
+            if (e.shootTimer <= 0) { e.burstLeft = 5; e.burstTimer = 0; e.shootTimer = 0.95; }
           }
         } else if (locked && e.type === 'marauder') {
           e.shootTimer -= dt;
           if (e.shootTimer <= 0) {
-            e.shootTimer = 2.0; e.shootFlash = 0.14; AudioFX.marauderShot();
+            e.shootTimer = 1.15; e.shootFlash = 0.14; AudioFX.marauderShot();
             projectiles.push({
               x: e.x + e.w / 2 + e.facing * 18, y: e.y + 20, w: 14, h: 10,
               vx: e.facing * 270, vy: -90, gravity: 340, dmg: 22, color: '#ff6d4d', fromEnemy: true, destructible: false,
