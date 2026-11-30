@@ -2,7 +2,7 @@
 window.LEVELS = [
   {
     id: 1,
-    name: '1. Outskirts Space Platform',
+    name: '1. Outskirts',
     subtitle: 'Your journey begins...',
     bgTop: '#040717',
     bgBottom: '#0a102b',
