@@ -50,6 +50,8 @@ window.Sprites = (() => {
   loadAnim('marine_die_left', 8);
   loadAnim('marine_shoot_right', 2);
   loadAnim('marine_shoot_left', 2);
+  loadAnim('marine_walk_right', 7);
+  loadAnim('marine_walk_left', 7);
 
   function ready(img) {
     return img && img.complete && img.naturalWidth > 0;
@@ -241,9 +243,8 @@ window.Sprites = (() => {
     }
 
     let drawn = false;
-    if (p.attackTimer > 0 && !p.diveSlam) {
-      const prog = 1 - p.attackTimer / p.attackDuration;
-      const frame = Math.min(9, Math.floor(prog * 10));
+    if (p.attackAnimActive && !p.diveSlam) {
+      const frame = Math.min(9, Math.floor(p.attackAnimTime / 0.1));
       const anim = p.facing >= 0 ? 'zealot_attack_right' : 'zealot_attack_left';
       drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 50);
     } else if (Math.abs(p.vx) > 25 || !p.onGround) {
@@ -251,7 +252,8 @@ window.Sprites = (() => {
       const anim = p.facing >= 0 ? 'zealot_run_right' : 'zealot_run_left';
       drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 50);
     } else {
-      const frame = Math.floor(time * 10);
+      // Zealot idle animation only plays after ~10 seconds without user input
+      const frame = p.idleTime >= 10 ? Math.floor((p.idleTime - 10) * 10) : 0;
       drawn = drawAnimFrame(ctx, 'zealot_idle', frame, cx, bottomY, 48);
     }
 
@@ -290,17 +292,21 @@ window.Sprites = (() => {
     const bottomY = e.y + e.h;
     if (e.hitFlash > 0) ctx.filter = 'brightness(5)';
 
-    const anim = e.facing >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
-    const isShooting = e.shootFlash > 0 || e.burstLeft > 0;
-    const frame = isShooting ? Math.floor(time * 18) % 2 : 1;
-    const bob = !isShooting && Math.abs(e.vx) > 5 ? Math.abs(Math.sin(time * 12)) * -2 : 0;
+    let drawn = false;
+    if (e.shootFlash > 0) {
+      const shootAnim = e.facing >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
+      const frame = Math.floor((e.shootAnimTime || 0) / 0.05) % 2;
+      drawn = drawAnimFrame(ctx, shootAnim, frame, cx, bottomY, 44);
+    } else {
+      const walkAnim = e.facing >= 0 ? 'marine_walk_right' : 'marine_walk_left';
+      const frame = Math.abs(e.vx) > 5 ? Math.floor(time * 12 + e.x * 0.05) : 0;
+      drawn = drawAnimFrame(ctx, walkAnim, frame, cx, bottomY, 44);
+    }
 
-    if (!drawAnimFrame(ctx, anim, frame, cx, bottomY + bob, 44)) {
-      if (ready(images.marine)) {
-        ctx.translate(cx, e.y + e.h / 2);
-        ctx.scale(e.facing, 1);
-        ctx.drawImage(images.marine, -24, -24, 48, 48);
-      }
+    if (!drawn && ready(images.marine)) {
+      ctx.translate(cx, e.y + e.h / 2);
+      ctx.scale(e.facing, 1);
+      ctx.drawImage(images.marine, -24, -24, 48, 48);
     }
     ctx.restore();
   }

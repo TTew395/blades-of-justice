@@ -291,6 +291,7 @@
       onGround: false, wallSliding: false, wallDir: 0, coyoteTimer: 0, jumpBuffer: 0,
       hp: 100, maxHp: 100, shield: 60, maxShield: 60, shieldRegenDelay: 0, shieldFlash: 0, invulnTimer: 0,
       attackTimer: 0, attackDuration: 0.18, attackCooldown: 0, attackCombo: 0, attackHitIds: new Set(),
+      attackAnimActive: false, attackAnimTime: 0, idleTime: 0,
       diveSlam: false, dashing: false, dashTimer: 0, dashCooldown: 0, afterimages: [],
       respawnX: x, respawnY: y,
     };
@@ -307,7 +308,7 @@
       return {
         id: Math.random(), type: 'marine', x: spec.x, y: spec.y, w: 28, h: 40,
         vx: 55, vy: 0, facing: -1, hp: 4, maxHp: 4, patrol: spec.patrol,
-        shootTimer: 1.0 + Math.random() * 0.8, shootFlash: 0, hitFlash: 0, burstLeft: 0, burstTimer: 0,
+        shootTimer: 1.0 + Math.random() * 0.8, shootFlash: 0, shootAnimTime: 0, hitFlash: 0, burstLeft: 0, burstTimer: 0,
       };
     }
     if (spec.type === 'marauder') {
@@ -426,6 +427,10 @@
     if (p.shieldFlash > 0) p.shieldFlash -= dt;
     if (p.attackTimer > 0) p.attackTimer -= dt;
     if (p.attackCooldown > 0) p.attackCooldown -= dt;
+    if (p.attackAnimActive) {
+      p.attackAnimTime += dt;
+      if (p.attackAnimTime >= 1.0) p.attackAnimActive = false;
+    }
     if (p.dashCooldown > 0) p.dashCooldown -= dt;
     if (p.coyoteTimer > 0) p.coyoteTimer -= dt;
     if (p.jumpBuffer > 0) p.jumpBuffer -= dt;
@@ -442,6 +447,18 @@
 
     const moveDir = (isActionDown('right') ? 1 : 0) - (isActionDown('left') ? 1 : 0);
     if (moveDir !== 0 && !p.dashing) p.facing = moveDir;
+
+    const hasInput =
+      moveDir !== 0 ||
+      isActionDown('jump') ||
+      isActionDown('attack') ||
+      isActionDown('dash') ||
+      isActionDown('down');
+    if (hasInput || !p.onGround || p.attackAnimActive) {
+      p.idleTime = 0;
+    } else {
+      p.idleTime += dt;
+    }
 
     if (isActionJust('dash') && p.dashCooldown <= 0 && !p.dashing) {
       p.dashing = true; p.dashTimer = 0.16; p.dashCooldown = 0.45;
@@ -516,7 +533,8 @@
         p.diveSlam = true; p.vy = Math.max(p.vy, 520);
         p.attackTimer = 0.25; p.attackCooldown = 0.28; AudioFX.slash(2);
       } else {
-        p.attackTimer = p.attackDuration; p.attackCooldown = 0.22;
+        p.attackTimer = p.attackDuration; p.attackCooldown = 0.24;
+        p.attackAnimActive = true; p.attackAnimTime = 0;
         p.attackCombo = (p.attackCombo + 1) % 3; p.attackHitIds.clear();
         AudioFX.slash(p.attackCombo);
       }
@@ -605,7 +623,10 @@
     enemies.forEach((e) => {
       if (e.hp <= 0) return;
       if (e.hitFlash > 0) e.hitFlash -= dt;
-      if (e.shootFlash > 0) e.shootFlash -= dt;
+      if (e.shootFlash > 0) {
+        e.shootFlash -= dt;
+        e.shootAnimTime = (e.shootAnimTime || 0) + dt;
+      }
       const dist = Math.hypot(p.x - e.x, p.y - e.y);
 
       if (e.type === 'zergling' || e.type === 'marine' || e.type === 'marauder') {
@@ -625,7 +646,7 @@
           if (e.burstLeft > 0) {
             e.burstTimer -= dt;
             if (e.burstTimer <= 0) {
-              e.burstLeft--; e.burstTimer = 0.14; e.shootFlash = 0.08;
+              e.burstLeft--; e.burstTimer = 0.14; e.shootFlash = 0.10; e.shootAnimTime = 0;
               AudioFX.marineShot();
               projectiles.push({
                 x: e.x + e.w / 2 + e.facing * 16, y: e.y + 18, w: 10, h: 5,
