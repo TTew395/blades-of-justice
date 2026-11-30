@@ -185,7 +185,7 @@ window.Sprites = (() => {
     });
   }
 
-  function drawPlatform(ctx, plat) {
+  function drawPlatform(ctx, plat, time = 0) {
     if (plat.isBarrier) {
       ctx.fillStyle = 'rgba(255, 70, 70, 0.35)';
       ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
@@ -196,41 +196,103 @@ window.Sprites = (() => {
     }
 
     ctx.save();
+    // Base hull texture
     ctx.fillStyle = getMetalPattern(ctx);
     ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-    ctx.strokeStyle = '#1d1f24';
+    ctx.strokeStyle = '#181a20';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
 
-    const deckH = Math.min(18, plat.h);
-    ctx.fillStyle = '#9aa8bf';
-    ctx.fillRect(plat.x - 2, plat.y, plat.w + 4, deckH * 0.6);
-    ctx.fillStyle = '#738299';
-    ctx.fillRect(plat.x - 2, plat.y + deckH * 0.6, plat.w + 4, deckH * 0.4);
+    // Style by graphic type: hull | catwalk | bunker | wall
+    const style = plat.style || (plat.h <= 34 ? 'catwalk' : plat.w <= 60 ? 'wall' : 'hull');
+    const seed = Math.abs(Math.sin(plat.x * 0.13 + plat.y * 0.37));
 
-    ctx.strokeStyle = '#1d222c';
+    if (style === 'catwalk') {
+      // Steel under-truss girders
+      ctx.strokeStyle = '#363b47';
+      ctx.lineWidth = 2;
+      for (let gx = plat.x + 12; gx < plat.x + plat.w - 18; gx += 32) {
+        ctx.beginPath();
+        ctx.moveTo(gx, plat.y + 14);
+        ctx.lineTo(gx + 16, plat.y + plat.h - 2);
+        ctx.lineTo(gx + 32, plat.y + 14);
+        ctx.stroke();
+      }
+    }
+
+    // Top beveled blue-grey walkway slab with edge highlight & etched seams
+    const deckH = Math.min(18, plat.h);
+    ctx.fillStyle = style === 'bunker' ? '#8c99ad' : '#9aa8bf';
+    ctx.fillRect(plat.x - 2, plat.y, plat.w + 4, deckH * 0.58);
+    ctx.fillStyle = '#6c7b91';
+    ctx.fillRect(plat.x - 2, plat.y + deckH * 0.58, plat.w + 4, deckH * 0.42);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.fillRect(plat.x - 2, plat.y, plat.w + 4, 2);
+
+    ctx.strokeStyle = '#1b2029';
     ctx.lineWidth = 2;
     ctx.strokeRect(plat.x - 2, plat.y, plat.w + 4, deckH);
 
-    ctx.strokeStyle = '#536075';
+    // Varied deck panel seams & caution trim
+    ctx.strokeStyle = '#4e5b70';
     ctx.lineWidth = 1.5;
-    for (let sx = plat.x + 44; sx < plat.x + plat.w - 16; sx += 64) {
+    for (let sx = plat.x + 40; sx < plat.x + plat.w - 16; sx += 58) {
       ctx.beginPath();
       ctx.moveTo(sx, plat.y + 2);
       ctx.lineTo(sx, plat.y + deckH - 2);
-      ctx.moveTo(sx + 10, plat.y + 5);
-      ctx.lineTo(sx + 26, plat.y + 5);
+      ctx.moveTo(sx + 8, plat.y + 5);
+      ctx.lineTo(sx + 24, plat.y + 5);
       ctx.stroke();
     }
 
-    if (plat.h >= 120 && plat.w >= 140) {
-      ctx.fillStyle = '#54565c';
-      ctx.strokeStyle = '#25272c';
+    if (style === 'bunker') {
+      // Gold/black hazard stripe under bunker roof/parapet
+      ctx.fillStyle = '#d4a64a';
+      ctx.fillRect(plat.x + 6, plat.y + deckH - 4, Math.min(48, plat.w - 12), 4);
+    }
+
+    if (style === 'wall' && plat.h >= 140) {
+      // Vertical grip rungs & glowing conduit along wall-jump shafts
+      ctx.fillStyle = '#474c57';
+      for (let ry = plat.y + 34; ry < plat.y + plat.h - 24; ry += 38) {
+        ctx.fillRect(plat.x + 4, ry, plat.w - 8, 6);
+        ctx.strokeStyle = '#1b1d22';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(plat.x + 4, ry, plat.w - 8, 6);
+      }
+    }
+
+    // Non-repetitive hull details seeded by block position
+    if (plat.h >= 110 && plat.w >= 130) {
+      const boxX = plat.x + 22 + Math.floor(seed * Math.max(10, plat.w - 110));
+      const boxY = plat.y + 38 + Math.floor(((seed * 7) % 1) * Math.min(45, plat.h - 100));
+      ctx.fillStyle = '#4f525a';
+      ctx.strokeStyle = '#22242a';
       ctx.lineWidth = 2;
-      ctx.fillRect(plat.x + 18, plat.y + 38, 42, 46);
-      ctx.strokeRect(plat.x + 18, plat.y + 38, 42, 46);
+      ctx.fillRect(boxX, boxY, 48, 44);
+      ctx.strokeRect(boxX, boxY, 48, 44);
+
+      // Small blinking Terran status LED
+      const blink = Math.sin(time * 3 + seed * 10) > 0;
+      ctx.fillStyle = blink ? '#38e8ff' : '#24667a';
+      ctx.fillRect(boxX + 8, boxY + 8, 6, 4);
+      ctx.fillStyle = '#ff9933';
+      ctx.fillRect(boxX + 18, boxY + 8, 6, 4);
+
+      // Horizontal conduit pipe
+      if (plat.w >= 260) {
+        ctx.fillStyle = '#3a3d45';
+        ctx.fillRect(plat.x + 12, plat.y + plat.h - 32, plat.w - 24, 10);
+        ctx.strokeRect(plat.x + 12, plat.y + plat.h - 32, plat.w - 24, 10);
+      }
     }
     ctx.restore();
+  }
+
+  function drawLevelGraphics(ctx, level, time) {
+    drawStructures(ctx, level);
+    const items = level.graphics || level.platforms || [];
+    items.forEach((g) => drawPlatform(ctx, g, time));
   }
 
   function drawZealot(ctx, p, time) {
@@ -430,6 +492,7 @@ window.Sprites = (() => {
     drawBackground,
     drawStructures,
     drawPlatform,
+    drawLevelGraphics,
     drawZealot,
     drawZealotPortrait,
     drawZergling,

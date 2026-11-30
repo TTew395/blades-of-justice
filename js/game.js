@@ -388,10 +388,11 @@
   const aabb = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
   function getActivePlatforms() {
+    const base = level.colliders || level.platforms || [];
     if (bossActive && boss && boss.hp > 0 && level.bossArenaX) {
-      return [...level.platforms, { x: level.bossArenaX - 18, y: 120, w: 18, h: 380, isBarrier: true }];
+      return [...base, { x: level.bossArenaX - 18, y: 120, w: 18, h: level.height - 120, isBarrier: true }];
     }
-    return level.platforms;
+    return base;
   }
 
   function damagePlayer(amount, knockDir = 0) {
@@ -786,15 +787,16 @@
     if (b.x < minX) { b.x = minX; b.vx = 0; }
     else if (b.x > maxX) { b.x = maxX; b.vx = 0; }
 
-    if (b.y + b.h >= 500) {
+    const floorY = level.bossFloorY || 500;
+    if (b.y + b.h >= floorY) {
       const wasAir = !b.onGround;
-      b.y = 500 - b.h; b.vy = 0; b.onGround = true;
+      b.y = floorY - b.h; b.vy = 0; b.onGround = true;
       if (wasAir) {
         shake(10, 0.25); AudioFX.diveSlam();
-        spawnParticles(b.x + b.w / 2, 500, '#f6d586', 20, 260, 0.45);
+        spawnParticles(b.x + b.w / 2, floorY, '#f6d586', 20, 260, 0.45);
         projectiles.push(
-          { x: b.x, y: 484, w: 18, h: 16, vx: -310, vy: 0, dmg: 18, color: '#ffae33', fromEnemy: true },
-          { x: b.x + b.w - 18, y: 484, w: 18, h: 16, vx: 310, vy: 0, dmg: 18, color: '#ffae33', fromEnemy: true }
+          { x: b.x, y: floorY - 16, w: 18, h: 16, vx: -310, vy: 0, dmg: 18, color: '#ffae33', fromEnemy: true },
+          { x: b.x + b.w - 18, y: floorY - 16, w: 18, h: 16, vx: 310, vy: 0, dmg: 18, color: '#ffae33', fromEnemy: true }
         );
       }
     }
@@ -869,8 +871,10 @@
     }
     ctx.translate(ox, oy);
 
-    Sprites.drawStructures(ctx, level);
-    getActivePlatforms().forEach((plat) => Sprites.drawPlatform(ctx, plat));
+    Sprites.drawLevelGraphics(ctx, level, time);
+    if (bossActive && boss && boss.hp > 0 && level.bossArenaX) {
+      Sprites.drawPlatform(ctx, { x: level.bossArenaX - 18, y: 120, w: 18, h: level.height - 120, isBarrier: true }, time);
+    }
     checkpoints.forEach((cp) => Sprites.drawPylon(ctx, cp, time));
     Sprites.drawWarpGate(ctx, level.goal, time, isGateUnlocked());
     minerals.forEach((m) => { if (!m.collected) Sprites.drawMineral(ctx, m, time); });
