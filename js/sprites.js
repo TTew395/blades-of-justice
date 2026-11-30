@@ -31,7 +31,6 @@ window.Sprites = (() => {
     'marauder',
     'liberator',
     'zergling',
-    'zergling_run',
     'boss',
     'mineral',
     'pylon',
@@ -52,21 +51,21 @@ window.Sprites = (() => {
   loadAnim('marine_shoot_left', 2);
   loadAnim('marine_walk_right', 7);
   loadAnim('marine_walk_left', 7);
+  loadAnim('zergling_run', 6);
 
   function ready(img) {
     return img && img.complete && img.naturalWidth > 0;
   }
 
-  function drawAnimFrame(ctx, animName, frameIdx, cx, bottomY, targetH) {
+  function drawAnimFrame(ctx, animName, frameIdx, cx, bottomY, scale = 0.5) {
     const arr = anims[animName];
     if (!arr || arr.length === 0) return false;
     const idx = ((frameIdx % arr.length) + arr.length) % arr.length;
     const img = arr[idx];
     if (!ready(img)) return false;
-    const scale = targetH / img.naturalHeight;
-    const dw = img.naturalWidth * scale;
-    const dh = targetH;
-    ctx.drawImage(img, cx - dw / 2, bottomY - dh, dw, dh);
+    const dw = Math.round(img.naturalWidth * scale);
+    const dh = Math.round(img.naturalHeight * scale);
+    ctx.drawImage(img, Math.round(cx - dw / 2), Math.round(bottomY - dh), dw, dh);
     return true;
   }
 
@@ -246,15 +245,15 @@ window.Sprites = (() => {
     if (p.attackAnimActive && !p.diveSlam) {
       const frame = Math.min(9, Math.floor(p.attackAnimTime / 0.1));
       const anim = p.facing >= 0 ? 'zealot_attack_right' : 'zealot_attack_left';
-      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 50);
+      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.52);
     } else if (Math.abs(p.vx) > 25 || !p.onGround) {
       const frame = p.onGround ? Math.floor(time * 15) : 2;
       const anim = p.facing >= 0 ? 'zealot_run_right' : 'zealot_run_left';
-      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 50);
+      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.36);
     } else {
       // Zealot idle animation only plays after ~10 seconds without user input
       const frame = p.idleTime >= 10 ? Math.floor((p.idleTime - 10) * 10) : 0;
-      drawn = drawAnimFrame(ctx, 'zealot_idle', frame, cx, bottomY, 48);
+      drawn = drawAnimFrame(ctx, 'zealot_idle', frame, cx, bottomY, 0.50);
     }
 
     if (!drawn && ready(images.zealot)) {
@@ -273,15 +272,14 @@ window.Sprites = (() => {
 
   function drawZergling(ctx, e, time) {
     ctx.save();
-    ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
-    ctx.scale(e.facing, 1);
     if (e.hitFlash > 0) ctx.filter = 'brightness(4)';
-    if (ready(images.zergling_run)) {
-      const total = Math.max(1, Math.floor(images.zergling_run.naturalWidth / 48));
-      const frame = Math.floor(time * 14 + e.x * 0.1) % total;
-      ctx.drawImage(images.zergling_run, frame * 48, 0, 48, 48, -24, -32, 48, 48);
-    } else if (ready(images.zergling)) {
-      ctx.drawImage(images.zergling, -24, -20, 48, 40);
+    const frame = Math.floor(time * 14 + e.x * 0.1);
+    const cx = e.x + e.w / 2;
+    const bottomY = e.y + e.h;
+    ctx.translate(cx, bottomY);
+    ctx.scale(e.facing, 1);
+    if (!drawAnimFrame(ctx, 'zergling_run', frame, 0, 0, 1.15)) {
+      if (ready(images.zergling)) ctx.drawImage(images.zergling, -24, -40, 48, 40);
     }
     ctx.restore();
   }
@@ -296,11 +294,11 @@ window.Sprites = (() => {
     if (e.shootFlash > 0) {
       const shootAnim = e.facing >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
       const frame = Math.floor((e.shootAnimTime || 0) / 0.05) % 2;
-      drawn = drawAnimFrame(ctx, shootAnim, frame, cx, bottomY, 44);
+      drawn = drawAnimFrame(ctx, shootAnim, frame, cx, bottomY, 0.54);
     } else {
       const walkAnim = e.facing >= 0 ? 'marine_walk_right' : 'marine_walk_left';
       const frame = Math.abs(e.vx) > 5 ? Math.floor(time * 12 + e.x * 0.05) : 0;
-      drawn = drawAnimFrame(ctx, walkAnim, frame, cx, bottomY, 44);
+      drawn = drawAnimFrame(ctx, walkAnim, frame, cx, bottomY, 0.52);
     }
 
     if (!drawn && ready(images.marine)) {
@@ -317,7 +315,7 @@ window.Sprites = (() => {
     const anim = d.facing >= 0 ? 'marine_die_right' : 'marine_die_left';
     ctx.save();
     if (d.life < 0.15) ctx.globalAlpha = d.life / 0.15;
-    drawAnimFrame(ctx, anim, frame, d.x + d.w / 2, d.y + d.h, 44);
+    drawAnimFrame(ctx, anim, frame, d.x + d.w / 2, d.y + d.h, 0.50);
     ctx.restore();
   }
 
