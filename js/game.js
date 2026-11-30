@@ -148,6 +148,8 @@
   let floatingTexts = [];
   let minerals = [];
   let checkpoints = [];
+  let shieldBatteries = [];
+  let artifacts = [];
   let boss = null;
   let bossActive = false;
   let bossWarnTimer = 0;
@@ -375,6 +377,8 @@
     floatingTexts = [];
     minerals = level.minerals.map((m) => ({ x: m.x, y: m.y, w: 18, h: 22, collected: false }));
     checkpoints = level.checkpoints.map((c) => ({ ...c, active: false }));
+    shieldBatteries = (level.shieldBatteries || []).map((sb) => ({ ...sb, recharging: false }));
+    artifacts = (level.artifacts || []).map((a) => ({ ...a, collected: false }));
     boss = level.boss ? { ...level.boss, vx: 0, vy: 0, facing: -1, state: 'idle', stateTimer: 1.1, shootFlash: 0, hitFlash: 0, onGround: true } : null;
     bossActive = false;
     bossWarnTimer = 0;
@@ -673,6 +677,41 @@
       }
     });
 
+    // Shield Batteries — glow and restore shields when in range
+    shieldBatteries.forEach((sb) => {
+      const d = Math.hypot(
+        p.x + p.w / 2 - (sb.x + sb.w / 2),
+        p.y + p.h / 2 - (sb.y + sb.h / 2)
+      );
+      if (d < 95 && p.shield < p.maxShield) {
+        if (!sb.recharging) AudioFX.shieldRecharge();
+        sb.recharging = true;
+        p.shield = Math.min(p.maxShield, p.shield + 45 * dt);
+        p.shieldFlash = 0.15;
+      } else {
+        sb.recharging = false;
+      }
+    });
+
+    // Xel'Naga Artifacts (Secondary Objective)
+    artifacts.forEach((art) => {
+      if (!art.collected && aabb(p, art)) {
+        art.collected = true;
+        const found = artifacts.filter((a) => a.collected).length;
+        const total = artifacts.length;
+        score += found === total ? 800 : 300;
+        if (score > bestScore) { bestScore = score; localStorage.setItem('boj_best_score', String(bestScore)); }
+        AudioFX.checkpoint();
+        spawnParticles(art.x + art.w / 2, art.y + art.h / 2, '#4cff88', 16, 190, 0.5);
+        addFloatText(
+          art.x + art.w / 2,
+          art.y - 10,
+          found === total ? "ALL XEL'NAGA ARTIFACTS! +800" : `ARTIFACT (${found}/${total}) +300`,
+          '#4cff88'
+        );
+      }
+    });
+
     minerals.forEach((m) => {
       if (!m.collected && aabb(p, m)) {
         m.collected = true;
@@ -929,8 +968,10 @@
       Sprites.drawPlatform(ctx, { x: level.bossArenaX - 18, y: 120, w: 18, h: level.height - 120, isBarrier: true }, time);
     }
     checkpoints.forEach((cp) => Sprites.drawPylon(ctx, cp, time));
+    shieldBatteries.forEach((sb) => Sprites.drawShieldBattery(ctx, sb, time));
     Sprites.drawWarpGate(ctx, level.goal, time, isGateUnlocked());
     minerals.forEach((m) => { if (!m.collected) Sprites.drawMineral(ctx, m, time); });
+    artifacts.forEach((art) => { if (!art.collected) Sprites.drawArtifact(ctx, art, time); });
 
     player.afterimages.forEach((a) => {
       ctx.fillStyle = `rgba(56, 232, 255, ${a.life * 2.5})`;
@@ -1015,6 +1056,31 @@
 
     // Bob's head icon overlapping left end
     Sprites.drawZealotPortrait(ctx, 28, 30);
+    ctx.restore();
+
+    // Primary & Secondary Objectives below the health bar
+    ctx.save();
+    ctx.textAlign = 'left';
+    const primaryText = boss && boss.hp > 0 ? 'OBJECTIVE: Defeat THOR & Reach Warp Gate' : 'OBJECTIVE: Get to the Warp Gate';
+    const foundArt = artifacts.filter((a) => a.collected).length;
+    const totalArt = artifacts.length;
+    const allArt = totalArt > 0 && foundArt === totalArt;
+    const secondaryText = totalArt > 0
+      ? `BONUS: Collect Xel'Naga Artifacts (${foundArt}/${totalArt})${allArt ? ' ✓' : ''}`
+      : '';
+
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillText(primaryText, 23, 55);
+    ctx.fillStyle = '#f6d586';
+    ctx.fillText(primaryText, 22, 54);
+
+    if (secondaryText) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillText(secondaryText, 23, 71);
+      ctx.fillStyle = allArt ? '#4cff88' : '#7bf5a8';
+      ctx.fillText(secondaryText, 22, 70);
+    }
     ctx.restore();
 
     // Top-center Stage + Score pill

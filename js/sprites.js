@@ -34,6 +34,8 @@ window.Sprites = (() => {
     'boss',
     'mineral',
     'pylon',
+    'shield_battery',
+    'xelnaga_artifact',
     'warpgate',
     'barrels',
     'metal_wall',
@@ -484,6 +486,48 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
+  function drawShieldBattery(ctx, sb, time) {
+    if (!ready(images.shield_battery)) return;
+    const cx = sb.x + sb.w / 2;
+    const cy = sb.y + sb.h / 2;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 4.5);
+    ctx.save();
+    const grad = ctx.createRadialGradient(cx, cy, 6, cx, cy, sb.recharging ? 64 : 46);
+    grad.addColorStop(0, `rgba(56, 232, 255, ${sb.recharging ? 0.45 : 0.22 + pulse * 0.12})`);
+    grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, sb.recharging ? 64 : 46, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (sb.recharging) {
+      ctx.strokeStyle = `rgba(110, 248, 255, ${0.4 + pulse * 0.4})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 38 + pulse * 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.drawImage(images.shield_battery, sb.x, sb.y, sb.w, sb.h);
+    ctx.restore();
+  }
+
+  function drawArtifact(ctx, art, time) {
+    if (!ready(images.xelnaga_artifact)) return;
+    const bob = Math.sin(time * 3.5 + art.x * 0.05) * 4;
+    const cx = art.x + art.w / 2;
+    const cy = art.y + art.h / 2 + bob;
+    ctx.save();
+    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 30);
+    grad.addColorStop(0, 'rgba(76, 255, 136, 0.35)');
+    grad.addColorStop(1, 'rgba(76, 255, 136, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(images.xelnaga_artifact, art.x - 4, art.y - 4 + bob, art.w + 8, art.h + 8);
+    ctx.restore();
+  }
+
   function drawWarpGate(ctx, g, time, unlocked = true) {
     if (!ready(images.warpgate)) return;
     ctx.save();
@@ -508,6 +552,8 @@ window.Sprites = (() => {
     drawBoss,
     drawMineral,
     drawPylon,
+    drawShieldBattery,
+    drawArtifact,
     drawWarpGate,
   };
 })();
