@@ -250,7 +250,7 @@ window.Sprites = (() => {
     if (p.attackAnimActive && !p.diveSlam) {
       const frame = Math.floor(p.attackAnimTime / 0.04) % 10;
       const anim = p.facing >= 0 ? 'zealot_attack_right' : 'zealot_attack_left';
-      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.56);
+      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.70);
     } else if (Math.abs(p.vx) > 25 || !p.onGround) {
       const frame = p.onGround ? Math.floor(time * 15) : 2;
       const anim = p.facing >= 0 ? 'zealot_run_right' : 'zealot_run_left';

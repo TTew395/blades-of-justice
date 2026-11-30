@@ -535,13 +535,16 @@
 
     if (!isActionDown('jump') && p.vy < -220) p.vy *= 0.88;
 
-    if (isActionJust('attack') && p.attackCooldown <= 0) {
+    if (isActionDown('attack') && p.attackCooldown <= 0) {
       if (!p.onGround && isActionDown('down')) {
         p.diveSlam = true; p.vy = Math.max(p.vy, 520);
         p.attackTimer = 0.25; p.attackCooldown = 0.28; AudioFX.slash(2);
       } else {
         p.attackTimer = p.attackDuration; p.attackCooldown = 0.24;
-        p.attackAnimActive = true; p.attackAnimTime = 0;
+        if (!p.attackAnimActive) {
+          p.attackAnimActive = true;
+          p.attackAnimTime = 0;
+        }
         p.attackCombo = (p.attackCombo + 1) % 3; p.attackHitIds.clear();
         AudioFX.slash(p.attackCombo);
       }
