@@ -155,6 +155,7 @@
   let bossWarnTimer = 0;
   let gateUnlockNotified = false;
   let gateHintCooldown = 0;
+  let playerUpgrades = { atk: 0, def: 0, hp: 0 };
   let camera = { x: 0, y: 0 };
 
   const keys = {};
@@ -212,7 +213,7 @@
       else if (state === 'paused') state = 'playing';
     }
     if (isActionJust('restart') && (state === 'playing' || state === 'gameover' || state === 'paused')) {
-      loadLevel(currentLevelIdx);
+      loadLevel(currentLevelIdx, false);
     }
     if (e.code === 'KeyU' && state === 'stages') {
       unlockedStage = LEVELS.length;
@@ -252,6 +253,7 @@
 
   document.getElementById('btn-stages').addEventListener('click', () => {
     closeControlsModal();
+    playerUpgrades = { atk: 0, def: 0, hp: 0 };
     state = 'stages';
   });
   const muteBtn = document.getElementById('btn-mute');
@@ -261,8 +263,8 @@
   });
   document.getElementById('btn-restart').addEventListener('click', () => {
     closeControlsModal();
-    if (level) loadLevel(currentLevelIdx);
-    else loadLevel(0);
+    if (level) loadLevel(currentLevelIdx, false);
+    else loadLevel(0, false);
   });
 
   canvas.addEventListener('click', (e) => {
@@ -272,8 +274,8 @@
 
     if (state === 'title') {
       if (mx >= W / 2 - 140 && mx <= W / 2 + 140) {
-        if (my >= 305 && my <= 355) { score = 0; loadLevel(0); }
-        else if (my >= 375 && my <= 425) { state = 'stages'; }
+        if (my >= 305 && my <= 355) { score = 0; loadLevel(0, false); }
+        else if (my >= 375 && my <= 425) { playerUpgrades = { atk: 0, def: 0, hp: 0 }; state = 'stages'; }
       }
     } else if (state === 'stages') {
       LEVELS.forEach((lvl, idx) => {
@@ -281,7 +283,7 @@
         const by = 130 + Math.floor(idx / 2) * 105;
         if (mx >= bx && mx <= bx + 320 && my >= by && my <= by + 82 && idx + 1 <= unlockedStage) {
           score = 0;
-          loadLevel(idx);
+          loadLevel(idx, false);
         }
       });
       if (mx >= W / 2 - 110 && mx <= W / 2 + 110 && my >= 460 && my <= 498) {
@@ -290,11 +292,12 @@
         AudioFX.pickup();
       }
     } else if (state === 'gameover') {
-      loadLevel(currentLevelIdx);
+      loadLevel(currentLevelIdx, false);
     } else if (state === 'stageclear') {
-      if (currentLevelIdx + 1 < LEVELS.length) loadLevel(currentLevelIdx + 1);
-      else state = 'victory';
+      if (currentLevelIdx + 1 < LEVELS.length) loadLevel(currentLevelIdx + 1, true);
+      else { playerUpgrades = { atk: 0, def: 0, hp: 0 }; state = 'victory'; }
     } else if (state === 'victory') {
+      playerUpgrades = { atk: 0, def: 0, hp: 0 };
       state = 'title';
     }
   });
@@ -324,10 +327,12 @@
   }
 
   function createPlayer(x, y) {
+    const maxHp = 100 + playerUpgrades.hp * 20;
+    const maxShield = 60 + playerUpgrades.hp * 20;
     return {
       x, y, w: 28, h: 42, vx: 0, vy: 0, facing: 1,
       onGround: false, wallSliding: false, wallDir: 0, coyoteTimer: 0, jumpBuffer: 0,
-      hp: 100, maxHp: 100, shield: 60, maxShield: 60, shieldRegenDelay: 0, shieldFlash: 0, invulnTimer: 0,
+      hp: maxHp, maxHp, shield: maxShield, maxShield, shieldRegenDelay: 0, shieldFlash: 0, invulnTimer: 0,
       attackTimer: 0, attackDuration: 0.18, attackCooldown: 0, attackCombo: 0, attackHitIds: new Set(),
       attackAnimActive: false, attackAnimTime: 0, idleTime: 0,
       diveSlam: false, dashing: false, dashTimer: 0, dashCooldown: 0, afterimages: [],
@@ -335,42 +340,55 @@
     };
   }
 
-  function createEnemy(spec) {
+  function createEnemy(spec, stageUpgrades = { atk: 0, def: 0, hp: 0 }) {
+    const up = spec.upgrades || stageUpgrades || { atk: 0, def: 0, hp: 0 };
+    const atk = Math.min(3, up.atk || 0);
+    const def = Math.min(3, up.def || 0);
+    const hpLvl = Math.min(3, up.hp || 0);
+
     if (spec.type === 'zergling') {
+      const maxHp = 4 + hpLvl * 2;
       return {
         id: Math.random(), type: 'zergling', x: spec.x, y: spec.y, w: 30, h: 28,
-        vx: 115, vy: 0, facing: -1, hp: 2, maxHp: 2, patrol: spec.patrol, hitFlash: 0, attackTimer: 0,
+        vx: 115, vy: 0, facing: -1, hp: maxHp, maxHp, atk, def, patrol: spec.patrol, hitFlash: 0, attackTimer: 0,
       };
     }
     if (spec.type === 'marine') {
+      const maxHp = 8 + hpLvl * 3;
       return {
         id: Math.random(), type: 'marine', x: spec.x, y: spec.y, w: 28, h: 40,
-        vx: 55, vy: 0, facing: -1, hp: 4, maxHp: 4, patrol: spec.patrol,
+        vx: 55, vy: 0, facing: -1, hp: maxHp, maxHp, atk, def, patrol: spec.patrol,
         shootTimer: 1.0 + Math.random() * 0.8, shootFlash: 0, shootAnimTime: 0, hitFlash: 0, burstLeft: 0, burstTimer: 0,
       };
     }
     if (spec.type === 'marauder') {
+      const maxHp = 16 + hpLvl * 5;
       return {
         id: Math.random(), type: 'marauder', x: spec.x, y: spec.y, w: 36, h: 48,
-        vx: 38, vy: 0, facing: -1, hp: 9, maxHp: 9, patrol: spec.patrol,
+        vx: 38, vy: 0, facing: -1, hp: maxHp, maxHp, atk, def, patrol: spec.patrol,
         shootTimer: 1.4 + Math.random() * 0.7, shootFlash: 0, hitFlash: 0,
       };
     }
     if (spec.type === 'liberator') {
+      const maxHp = 12 + hpLvl * 3;
       return {
         id: Math.random(), type: 'liberator', x: spec.x, y: spec.y, w: 44, h: 32,
-        vx: 60, vy: 0, facing: 1, hp: 7, maxHp: 7, patrol: spec.patrol,
+        vx: 60, vy: 0, facing: 1, hp: maxHp, maxHp, atk, def, patrol: spec.patrol,
         lockTimer: 0, lockDuration: 1.35, cooldownTimer: 1.2 + Math.random() * 0.8, targetZone: null, hitFlash: 0,
       };
     }
     return null;
   }
 
-  function loadLevel(idx) {
+  function loadLevel(idx, keepUpgrades = false) {
+    if (!keepUpgrades) {
+      playerUpgrades = { atk: 0, def: 0, hp: 0 };
+    }
     currentLevelIdx = idx;
     level = LEVELS[idx];
     player = createPlayer(level.spawn.x, level.spawn.y);
-    enemies = level.enemies.map(createEnemy).filter(Boolean);
+    const stageUps = level.enemyUpgrades || { atk: 0, def: 0, hp: 0 };
+    enemies = level.enemies.map((spec) => createEnemy(spec, stageUps)).filter(Boolean);
     dyingEnemies = [];
     projectiles = [];
     particles = [];
@@ -430,6 +448,7 @@
 
   function damagePlayer(amount, knockDir = 0) {
     if (player.invulnTimer > 0 || state !== 'playing') return;
+    amount = Math.max(1, amount - playerUpgrades.def * 2);
     player.invulnTimer = 0.85;
     player.shieldRegenDelay = 3.5;
     player.shieldFlash = 0.3;
@@ -452,12 +471,13 @@
   }
 
   function damageEnemy(e, dmg, knockX = 0) {
-    e.hp -= dmg;
+    const effectiveDmg = Math.max(1, dmg - (e.def || 0));
+    e.hp -= effectiveDmg;
     e.hitFlash = 0.12;
     if (e.type !== 'liberator' && e !== boss) e.vx += knockX;
     AudioFX.hitEnemy();
     spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#70f4ff', 8, 160);
-    addFloatText(e.x + e.w / 2, e.y - 6, `-${dmg}`, '#9ef9ff');
+    addFloatText(e.x + e.w / 2, e.y - 6, `-${effectiveDmg}`, '#9ef9ff');
 
     if (e.hp <= 0) {
       AudioFX.enemyDie();
@@ -627,12 +647,8 @@
 
     if (p.attackTimer > 0 && !p.diveSlam) {
       const hitBox = { x: p.facing > 0 ? p.x + p.w - 4 : p.x - 42, y: p.y - 4, w: 46, h: p.h + 8 };
-      const dmg = p.attackCombo === 2 ? 3 : 2;
-      dyingEnemies.forEach((d) => {
-      if (d.type === 'zergling') Sprites.drawDyingZergling(ctx, d);
-      else Sprites.drawDyingMarine(ctx, d);
-    });
-    enemies.forEach((e) => {
+      const dmg = (p.attackCombo === 2 ? 3 : 2) + playerUpgrades.atk;
+      enemies.forEach((e) => {
         if (e.hp > 0 && !p.attackHitIds.has(e.id) && aabb(hitBox, e)) {
           p.attackHitIds.add(e.id);
           damageEnemy(e, dmg, p.facing * 120);
@@ -693,12 +709,27 @@
       }
     });
 
-    // Xel'Naga Artifacts (Secondary Objective)
+    // Xel'Naga Artifacts (Secondary Objective — 1st: +1 ATK, 2nd: +1 DEF, 3rd: +1 HP)
     artifacts.forEach((art) => {
       if (!art.collected && aabb(p, art)) {
         art.collected = true;
         const found = artifacts.filter((a) => a.collected).length;
         const total = artifacts.length;
+        let rewardText = '';
+        if (found === 1) {
+          playerUpgrades.atk++;
+          rewardText = '+1 ATK!';
+        } else if (found === 2) {
+          playerUpgrades.def++;
+          rewardText = '+1 DEF!';
+        } else {
+          playerUpgrades.hp++;
+          p.maxHp += 20;
+          p.maxShield += 20;
+          p.hp = Math.min(p.maxHp, p.hp + 20);
+          p.shield = Math.min(p.maxShield, p.shield + 20);
+          rewardText = '+1 HP!';
+        }
         score += found === total ? 800 : 300;
         if (score > bestScore) { bestScore = score; localStorage.setItem('boj_best_score', String(bestScore)); }
         AudioFX.checkpoint();
@@ -706,7 +737,7 @@
         addFloatText(
           art.x + art.w / 2,
           art.y - 10,
-          found === total ? "ALL XEL'NAGA ARTIFACTS! +800" : `ARTIFACT (${found}/${total}) +300`,
+          `ARTIFACT (${found}/${total}) ${rewardText}`,
           '#4cff88'
         );
       }
@@ -802,7 +833,7 @@
               AudioFX.marineShot();
               projectiles.push({
                 x: e.x + e.w / 2 + e.facing * 16, y: e.y + 18, w: 10, h: 5,
-                vx: e.facing * 390, vy: 0, dmg: 12, color: '#ffe066', fromEnemy: true, destructible: true,
+                vx: e.facing * 390, vy: 0, dmg: 12 + (e.atk || 0) * 3, color: '#ffe066', fromEnemy: true, destructible: true,
               });
             }
           } else {
@@ -815,7 +846,7 @@
             e.shootTimer = 1.15; e.shootFlash = 0.14; AudioFX.marauderShot();
             projectiles.push({
               x: e.x + e.w / 2 + e.facing * 18, y: e.y + 20, w: 14, h: 10,
-              vx: e.facing * 270, vy: -90, gravity: 340, dmg: 22, color: '#ff6d4d', fromEnemy: true, destructible: false,
+              vx: e.facing * 270, vy: -90, gravity: 340, dmg: 22 + (e.atk || 0) * 4, color: '#ff6d4d', fromEnemy: true, destructible: false,
             });
           }
         }
@@ -838,7 +869,7 @@
             AudioFX.liberatorBlast(); shake(6, 0.16);
             spawnParticles(e.targetZone.x, e.targetZone.y, '#ff5533', 20, 240, 0.45);
             if (Math.hypot(p.x + p.w / 2 - e.targetZone.x, p.y + p.h / 2 - e.targetZone.y) <= e.targetZone.r + 12) {
-              damagePlayer(28, p.x >= e.targetZone.x ? 1 : -1);
+              damagePlayer(28 + (e.atk || 0) * 4, p.x >= e.targetZone.x ? 1 : -1);
             }
             e.targetZone = null; e.cooldownTimer = 2.0;
           }
@@ -859,7 +890,7 @@
         }
       }
 
-      if (!p.diveSlam && aabb(p, e)) damagePlayer(14, p.x >= e.x ? 1 : -1);
+      if (!p.diveSlam && aabb(p, e)) damagePlayer(14 + (e.atk || 0) * 2, p.x >= e.x ? 1 : -1);
     });
     enemies = enemies.filter((e) => e.hp > 0);
   }
@@ -990,6 +1021,7 @@
       else if (e.type === 'marine') Sprites.drawMarine(ctx, e, time);
       else if (e.type === 'marauder') Sprites.drawMarauder(ctx, e, time);
       else if (e.type === 'liberator') Sprites.drawLiberator(ctx, e, time);
+      Sprites.drawEnemyHealthBar(ctx, e);
     });
     if (boss && boss.hp > 0) Sprites.drawBoss(ctx, boss, time);
 
@@ -1081,6 +1113,11 @@
       ctx.fillStyle = allArt ? '#4cff88' : '#7bf5a8';
       ctx.fillText(secondaryText, 22, 70);
     }
+    const upText = `UPGRADES: ATK ${playerUpgrades.atk} · DEF ${playerUpgrades.def} · HP ${playerUpgrades.hp}`;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillText(upText, 23, 87);
+    ctx.fillStyle = '#38e8ff';
+    ctx.fillText(upText, 22, 86);
     ctx.restore();
 
     // Top-center Stage + Score pill
@@ -1269,15 +1306,15 @@
     } else if (state === 'gameover') {
       drawWorld(); drawHUD();
       drawOverlay('MY LIFE FOR AIUR...!', 'Click or Press R to Retry Stage', '#ff5c5c');
-      if (isJust(['Enter', 'Space'])) loadLevel(currentLevelIdx);
+      if (isJust(['Enter', 'Space'])) loadLevel(currentLevelIdx, false);
     } else if (state === 'stageclear') {
       drawWorld(); drawHUD();
       drawOverlay('MISSION COMPLETE!', `Score: ${score}  ·  Click or Press ENTER for Next Stage`, '#38e8ff');
-      if (isJust(['Enter', 'Space'])) loadLevel(currentLevelIdx + 1);
+      if (isJust(['Enter', 'Space'])) loadLevel(currentLevelIdx + 1, true);
     } else if (state === 'victory') {
       drawWorld(); drawHUD();
       drawOverlay('BLADES OF JUSTICE VICTORY!', `Mega-Thor Defeated! Final Score: ${score}  ·  Click to Return`, '#f6d586');
-      if (isJust(['Enter', 'Space'])) state = 'title';
+      if (isJust(['Enter', 'Space'])) { playerUpgrades = { atk: 0, def: 0, hp: 0 }; state = 'title'; }
     }
 
     for (const k in justPressed) delete justPressed[k];

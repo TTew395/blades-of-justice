@@ -536,6 +536,24 @@ window.Sprites = (() => {
     ctx.restore();
   }
 
+  function drawEnemyHealthBar(ctx, e) {
+    if (e.hp <= 0 || e.hp >= e.maxHp) return;
+    const bw = Math.max(32, e.w);
+    const bh = 5;
+    const bx = e.x + e.w / 2 - bw / 2;
+    const by = e.y - 12;
+    const pct = Math.max(0, e.hp / e.maxHp);
+
+    ctx.save();
+    ctx.fillStyle = '#141824';
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = '#2d1418';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = pct > 0.5 ? '#49d46a' : pct > 0.25 ? '#f6d586' : '#ff4d4d';
+    ctx.fillRect(bx, by, bw * pct, bh);
+    ctx.restore();
+  }
+
   return {
     drawBackground,
     drawStructures,
@@ -550,6 +568,7 @@ window.Sprites = (() => {
     drawMarauder,
     drawLiberator,
     drawBoss,
+    drawEnemyHealthBar,
     drawMineral,
     drawPylon,
     drawShieldBattery,
