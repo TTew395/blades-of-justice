@@ -133,6 +133,7 @@
 
   let player = null;
   let enemies = [];
+  let dyingEnemies = [];
   let projectiles = [];
   let particles = [];
   let floatingTexts = [];
@@ -331,6 +332,7 @@
     level = LEVELS[idx];
     player = createPlayer(level.spawn.x, level.spawn.y);
     enemies = level.enemies.map(createEnemy).filter(Boolean);
+    dyingEnemies = [];
     projectiles = [];
     particles = [];
     floatingTexts = [];
@@ -388,7 +390,10 @@
 
     if (e.hp <= 0) {
       AudioFX.enemyDie();
-      spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#ffae42', 18, 240, 0.55);
+      spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#ffae42', 14, 220, 0.5);
+      if (e.type === 'marine') {
+        dyingEnemies.push({ x: e.x, y: e.y, w: e.w, h: e.h, facing: e.facing, life: 0.6, maxLife: 0.6 });
+      }
       score += e === boss ? 2000 : e.type === 'marauder' ? 250 : e.type === 'zergling' ? 100 : 150;
       if (score > bestScore) { bestScore = score; localStorage.setItem('boj_best_score', String(bestScore)); }
       if (e === boss) {
@@ -407,6 +412,7 @@
     const cy = player.y + player.h;
     spawnParticles(cx, cy, '#38e8ff', 22, 270, 0.5);
     const slamBox = { x: cx - 72, y: cy - 48, w: 144, h: 64 };
+    dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
     enemies.forEach((e) => {
       if (e.hp > 0 && aabb(slamBox, e)) damageEnemy(e, 3, (e.x + e.w / 2 >= cx ? 1 : -1) * 180);
     });
@@ -519,7 +525,8 @@
     if (p.attackTimer > 0 && !p.diveSlam) {
       const hitBox = { x: p.facing > 0 ? p.x + p.w - 4 : p.x - 42, y: p.y - 4, w: 46, h: p.h + 8 };
       const dmg = p.attackCombo === 2 ? 3 : 2;
-      enemies.forEach((e) => {
+      dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
+    enemies.forEach((e) => {
         if (e.hp > 0 && !p.attackHitIds.has(e.id) && aabb(hitBox, e)) {
           p.attackHitIds.add(e.id);
           damageEnemy(e, dmg, p.facing * 120);
@@ -538,7 +545,8 @@
     }
 
     if (p.diveSlam) {
-      enemies.forEach((e) => {
+      dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
+    enemies.forEach((e) => {
         if (e.hp > 0 && aabb(p, e)) { p.vy = -340; triggerDiveSlamImpact(); }
       });
       if (boss && bossActive && boss.hp > 0 && aabb(p, boss)) { p.vy = -360; triggerDiveSlamImpact(); }
@@ -593,6 +601,7 @@
   function updateEnemies(dt) {
     const p = player;
     const plats = getActivePlatforms();
+    dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
     enemies.forEach((e) => {
       if (e.hp <= 0) return;
       if (e.hitFlash > 0) e.hitFlash -= dt;
@@ -744,6 +753,8 @@
   }
 
   function updateParticles(dt) {
+    dyingEnemies.forEach((d) => { d.life -= dt; });
+    dyingEnemies = dyingEnemies.filter((d) => d.life > 0);
     particles.forEach((pt) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 400 * dt; pt.life -= dt; });
     particles = particles.filter((pt) => pt.life > 0);
     floatingTexts.forEach((ft) => { ft.y -= 32 * dt; ft.life -= dt; });
@@ -785,6 +796,7 @@
       ctx.fill();
     });
 
+    dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
     enemies.forEach((e) => {
       if (e.type === 'zergling') Sprites.drawZergling(ctx, e, time);
       else if (e.type === 'marine') Sprites.drawMarine(ctx, e, time);
