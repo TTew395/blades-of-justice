@@ -51,7 +51,12 @@ window.Sprites = (() => {
   loadAnim('marine_shoot_left', 2);
   loadAnim('marine_walk_right', 7);
   loadAnim('marine_walk_left', 7);
-  loadAnim('zergling_run', 6);
+  loadAnim('zergling_run_right', 4);
+  loadAnim('zergling_run_left', 4);
+  loadAnim('zergling_attack_right', 4);
+  loadAnim('zergling_attack_left', 4);
+  loadAnim('zergling_die_right', 7);
+  loadAnim('zergling_die_left', 7);
 
   function ready(img) {
     return img && img.complete && img.naturalWidth > 0;
@@ -243,9 +248,9 @@ window.Sprites = (() => {
 
     let drawn = false;
     if (p.attackAnimActive && !p.diveSlam) {
-      const frame = Math.min(9, Math.floor(p.attackAnimTime / 0.1));
+      const frame = Math.floor(p.attackAnimTime / 0.04) % 10;
       const anim = p.facing >= 0 ? 'zealot_attack_right' : 'zealot_attack_left';
-      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.52);
+      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.56);
     } else if (Math.abs(p.vx) > 25 || !p.onGround) {
       const frame = p.onGround ? Math.floor(time * 15) : 2;
       const anim = p.facing >= 0 ? 'zealot_run_right' : 'zealot_run_left';
@@ -273,14 +278,25 @@ window.Sprites = (() => {
   function drawZergling(ctx, e, time) {
     ctx.save();
     if (e.hitFlash > 0) ctx.filter = 'brightness(4)';
-    const frame = Math.floor(time * 14 + e.x * 0.1);
     const cx = e.x + e.w / 2;
     const bottomY = e.y + e.h;
-    ctx.translate(cx, bottomY);
-    ctx.scale(e.facing, 1);
-    if (!drawAnimFrame(ctx, 'zergling_run', frame, 0, 0, 1.15)) {
-      if (ready(images.zergling)) ctx.drawImage(images.zergling, -24, -40, 48, 40);
+    const anim = e.attackTimer > 0
+      ? (e.facing >= 0 ? 'zergling_attack_right' : 'zergling_attack_left')
+      : (e.facing >= 0 ? 'zergling_run_right' : 'zergling_run_left');
+    const frame = Math.floor(time * 12 + e.x * 0.1) % 4;
+    if (!drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.62)) {
+      if (ready(images.zergling)) ctx.drawImage(images.zergling, cx - 24, bottomY - 40, 48, 40);
     }
+    ctx.restore();
+  }
+
+  function drawDyingZergling(ctx, d) {
+    const prog = 1 - d.life / d.maxLife;
+    const frame = Math.min(6, Math.floor(prog * 7));
+    const anim = d.facing >= 0 ? 'zergling_die_right' : 'zergling_die_left';
+    ctx.save();
+    if (d.life < 0.15) ctx.globalAlpha = d.life / 0.15;
+    drawAnimFrame(ctx, anim, frame, d.x + d.w / 2, d.y + d.h, 0.62);
     ctx.restore();
   }
 
@@ -411,6 +427,7 @@ window.Sprites = (() => {
     drawZealot,
     drawZealotPortrait,
     drawZergling,
+    drawDyingZergling,
     drawMarine,
     drawDyingMarine,
     drawMarauder,

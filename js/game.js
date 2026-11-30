@@ -301,7 +301,7 @@
     if (spec.type === 'zergling') {
       return {
         id: Math.random(), type: 'zergling', x: spec.x, y: spec.y, w: 30, h: 28,
-        vx: 115, vy: 0, facing: -1, hp: 2, maxHp: 2, patrol: spec.patrol, hitFlash: 0,
+        vx: 115, vy: 0, facing: -1, hp: 2, maxHp: 2, patrol: spec.patrol, hitFlash: 0, attackTimer: 0,
       };
     }
     if (spec.type === 'marine') {
@@ -392,8 +392,8 @@
     if (e.hp <= 0) {
       AudioFX.enemyDie();
       spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#ffae42', 14, 220, 0.5);
-      if (e.type === 'marine') {
-        dyingEnemies.push({ x: e.x, y: e.y, w: e.w, h: e.h, facing: e.facing, life: 0.6, maxLife: 0.6 });
+      if (e.type === 'marine' || e.type === 'zergling') {
+        dyingEnemies.push({ type: e.type, x: e.x, y: e.y, w: e.w, h: e.h, facing: e.facing, life: 0.55, maxLife: 0.55 });
       }
       score += e === boss ? 2000 : e.type === 'marauder' ? 250 : e.type === 'zergling' ? 100 : 150;
       if (score > bestScore) { bestScore = score; localStorage.setItem('boj_best_score', String(bestScore)); }
@@ -413,7 +413,10 @@
     const cy = player.y + player.h;
     spawnParticles(cx, cy, '#38e8ff', 22, 270, 0.5);
     const slamBox = { x: cx - 72, y: cy - 48, w: 144, h: 64 };
-    dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
+    dyingEnemies.forEach((d) => {
+      if (d.type === 'zergling') Sprites.drawDyingZergling(ctx, d);
+      else Sprites.drawDyingMarine(ctx, d);
+    });
     enemies.forEach((e) => {
       if (e.hp > 0 && aabb(slamBox, e)) damageEnemy(e, 3, (e.x + e.w / 2 >= cx ? 1 : -1) * 180);
     });
@@ -428,8 +431,12 @@
     if (p.attackTimer > 0) p.attackTimer -= dt;
     if (p.attackCooldown > 0) p.attackCooldown -= dt;
     if (p.attackAnimActive) {
-      p.attackAnimTime += dt;
-      if (p.attackAnimTime >= 1.0) p.attackAnimActive = false;
+      if (!isActionDown('attack')) {
+        p.attackAnimActive = false;
+      } else {
+        p.attackAnimTime += dt;
+        if (p.attackAnimTime >= 10 * 0.04) p.attackAnimTime = 0;
+      }
     }
     if (p.dashCooldown > 0) p.dashCooldown -= dt;
     if (p.coyoteTimer > 0) p.coyoteTimer -= dt;
@@ -543,7 +550,10 @@
     if (p.attackTimer > 0 && !p.diveSlam) {
       const hitBox = { x: p.facing > 0 ? p.x + p.w - 4 : p.x - 42, y: p.y - 4, w: 46, h: p.h + 8 };
       const dmg = p.attackCombo === 2 ? 3 : 2;
-      dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
+      dyingEnemies.forEach((d) => {
+      if (d.type === 'zergling') Sprites.drawDyingZergling(ctx, d);
+      else Sprites.drawDyingMarine(ctx, d);
+    });
     enemies.forEach((e) => {
         if (e.hp > 0 && !p.attackHitIds.has(e.id) && aabb(hitBox, e)) {
           p.attackHitIds.add(e.id);
@@ -563,7 +573,10 @@
     }
 
     if (p.diveSlam) {
-      dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
+      dyingEnemies.forEach((d) => {
+      if (d.type === 'zergling') Sprites.drawDyingZergling(ctx, d);
+      else Sprites.drawDyingMarine(ctx, d);
+    });
     enemies.forEach((e) => {
         if (e.hp > 0 && aabb(p, e)) { p.vy = -340; triggerDiveSlamImpact(); }
       });
@@ -619,10 +632,14 @@
   function updateEnemies(dt) {
     const p = player;
     const plats = getActivePlatforms();
-    dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
+    dyingEnemies.forEach((d) => {
+      if (d.type === 'zergling') Sprites.drawDyingZergling(ctx, d);
+      else Sprites.drawDyingMarine(ctx, d);
+    });
     enemies.forEach((e) => {
       if (e.hp <= 0) return;
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.attackTimer > 0) e.attackTimer -= dt;
       if (e.shootFlash > 0) {
         e.shootFlash -= dt;
         e.shootAnimTime = (e.shootAnimTime || 0) + dt;
@@ -641,6 +658,11 @@
         }
 
         e.facing = (e.type !== 'zergling' && dist < 420) ? (p.x >= e.x ? 1 : -1) : (e.vx >= 0 ? 1 : -1);
+
+        if (e.type === 'zergling' && Math.abs(p.x - e.x) < 54 && Math.abs(p.y - e.y) < 42) {
+          e.facing = p.x >= e.x ? 1 : -1;
+          e.attackTimer = 0.25;
+        }
 
         if (dist < 420 && e.type === 'marine') {
           if (e.burstLeft > 0) {
@@ -817,7 +839,10 @@
       ctx.fill();
     });
 
-    dyingEnemies.forEach((d) => Sprites.drawDyingMarine(ctx, d));
+    dyingEnemies.forEach((d) => {
+      if (d.type === 'zergling') Sprites.drawDyingZergling(ctx, d);
+      else Sprites.drawDyingMarine(ctx, d);
+    });
     enemies.forEach((e) => {
       if (e.type === 'zergling') Sprites.drawZergling(ctx, e, time);
       else if (e.type === 'marine') Sprites.drawMarine(ctx, e, time);
