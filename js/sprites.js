@@ -374,10 +374,14 @@ window.Sprites = (() => {
     if (e.hitFlash > 0) ctx.filter = 'brightness(5)';
 
     let drawn = false;
+    const locked = (e.aggroTimer || 0) > 0;
     if (e.shootFlash > 0) {
-      const shootAnim = e.vx >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
+      const shootAnim = e.facing >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
       const frame = Math.floor((e.shootAnimTime || 0) / 0.05) % 2;
       drawn = drawAnimFrame(ctx, shootAnim, frame, cx, bottomY, 0.52);
+    } else if (locked) {
+      const standAnim = e.facing >= 0 ? 'marine_walk_right' : 'marine_walk_left';
+      drawn = drawAnimFrame(ctx, standAnim, 0, cx, bottomY, 0.52);
     } else {
       const walkAnim = e.vx >= 0 ? 'marine_walk_right' : 'marine_walk_left';
       const phase = Math.floor((e.id || 0) * 10);

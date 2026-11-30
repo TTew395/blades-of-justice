@@ -387,6 +387,35 @@
 
   const aabb = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
+  // Segment-vs-AABB intersection for enemy Line of Sight
+  function segmentIntersectsRect(x1, y1, x2, y2, r) {
+    let t0 = 0, t1 = 1;
+    const dx = x2 - x1, dy = y2 - y1;
+    const checks = [
+      [-dx, x1 - r.x],
+      [dx, r.x + r.w - x1],
+      [-dy, y1 - r.y],
+      [dy, r.y + r.h - y1],
+    ];
+    for (const [p, q] of checks) {
+      if (Math.abs(p) < 1e-8) {
+        if (q < 0) return false;
+      } else {
+        const t = q / p;
+        if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+        else { if (t < t0) return false; if (t < t1) t1 = t; }
+      }
+    }
+    return t0 <= t1;
+  }
+
+  function hasLineOfSight(x1, y1, x2, y2, plats) {
+    for (const plat of plats) {
+      if (segmentIntersectsRect(x1, y1, x2, y2, plat)) return false;
+    }
+    return true;
+  }
+
   function getActivePlatforms() {
     const base = level.colliders || level.platforms || [];
     if (bossActive && boss && boss.hp > 0 && level.bossArenaX) {
@@ -692,9 +721,28 @@
       const dist = Math.hypot(p.x - e.x, p.y - e.y);
 
       if (e.type === 'zergling' || e.type === 'marine' || e.type === 'marauder') {
-        e.x += e.vx * dt;
-        if (e.x < e.patrol[0]) { e.x = e.patrol[0]; e.vx = Math.abs(e.vx); }
-        else if (e.x + e.w > e.patrol[1]) { e.x = e.patrol[1] - e.w; e.vx = -Math.abs(e.vx); }
+        const ex = e.x + e.w / 2, ey = e.y + e.h * 0.4;
+        const px = p.x + p.w / 2, py = p.y + p.h * 0.4;
+        const inRange = dist < 440;
+        const los = inRange && hasLineOfSight(ex, ey, px, py, plats);
+
+        if (los) {
+          e.aggroTimer = 1.5; // Stay locked on for 1.5s after losing LOS
+        } else if ((e.aggroTimer || 0) > 0) {
+          e.aggroTimer -= dt;
+        }
+
+        const locked = (e.aggroTimer || 0) > 0;
+        if (locked) {
+          // Stop moving and turn towards player
+          e.facing = p.x >= e.x ? 1 : -1;
+        } else {
+          // Normal patrol movement
+          e.x += e.vx * dt;
+          if (e.x < e.patrol[0]) { e.x = e.patrol[0]; e.vx = Math.abs(e.vx); }
+          else if (e.x + e.w > e.patrol[1]) { e.x = e.patrol[1] - e.w; e.vx = -Math.abs(e.vx); }
+          e.facing = e.vx >= 0 ? 1 : -1;
+        }
 
         e.vy = Math.min(MAX_FALL, e.vy + GRAVITY * dt);
         e.y += e.vy * dt;
@@ -702,14 +750,12 @@
           if (aabb(e, plat) && e.vy > 0) { e.y = plat.y - e.h; e.vy = 0; }
         }
 
-        e.facing = (e.type === 'marauder' && dist < 420) ? (p.x >= e.x ? 1 : -1) : (e.vx >= 0 ? 1 : -1);
-
         if (e.type === 'zergling' && Math.abs(p.x - e.x) < 54 && Math.abs(p.y - e.y) < 42) {
           e.facing = p.x >= e.x ? 1 : -1;
           e.attackTimer = 0.25;
         }
 
-        if (dist < 420 && e.type === 'marine') {
+        if (locked && e.type === 'marine') {
           if (e.burstLeft > 0) {
             e.burstTimer -= dt;
             if (e.burstTimer <= 0) {
@@ -724,7 +770,7 @@
             e.shootTimer -= dt;
             if (e.shootTimer <= 0) { e.burstLeft = 3; e.burstTimer = 0; e.shootTimer = 1.65; }
           }
-        } else if (dist < 420 && e.type === 'marauder') {
+        } else if (locked && e.type === 'marauder') {
           e.shootTimer -= dt;
           if (e.shootTimer <= 0) {
             e.shootTimer = 2.0; e.shootFlash = 0.14; AudioFX.marauderShot();
@@ -735,9 +781,17 @@
           }
         }
       } else if (e.type === 'liberator') {
-        e.x += e.vx * dt;
-        if (e.x < e.patrol[0]) { e.x = e.patrol[0]; e.vx = Math.abs(e.vx); }
-        else if (e.x + e.w > e.patrol[1]) { e.x = e.patrol[1] - e.w; e.vx = -Math.abs(e.vx); }
+        const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+        const px = p.x + p.w / 2, py = p.y + p.h / 2;
+        const los = dist < 480 && hasLineOfSight(ex, ey, px, py, plats);
+        if (los) e.aggroTimer = 1.5;
+        else if ((e.aggroTimer || 0) > 0) e.aggroTimer -= dt;
+
+        if ((e.aggroTimer || 0) <= 0 && e.lockTimer <= 0) {
+          e.x += e.vx * dt;
+          if (e.x < e.patrol[0]) { e.x = e.patrol[0]; e.vx = Math.abs(e.vx); }
+          else if (e.x + e.w > e.patrol[1]) { e.x = e.patrol[1] - e.w; e.vx = -Math.abs(e.vx); }
+        }
 
         if (e.lockTimer > 0) {
           e.lockTimer -= dt;
@@ -749,11 +803,10 @@
             }
             e.targetZone = null; e.cooldownTimer = 2.0;
           }
-        } else if (dist < 460) {
+        } else if (los) {
           e.cooldownTimer -= dt;
           if (e.cooldownTimer <= 0) {
             e.lockTimer = e.lockDuration;
-            // Snap laser target to platform surface beneath player (like the video)
             const tx = p.x + p.w / 2;
             let ty = p.y + p.h;
             for (const plat of plats) {
