@@ -660,7 +660,7 @@
           if (aabb(e, plat) && e.vy > 0) { e.y = plat.y - e.h; e.vy = 0; }
         }
 
-        e.facing = (e.type !== 'zergling' && dist < 420) ? (p.x >= e.x ? 1 : -1) : (e.vx >= 0 ? 1 : -1);
+        e.facing = (e.type === 'marauder' && dist < 420) ? (p.x >= e.x ? 1 : -1) : (e.vx >= 0 ? 1 : -1);
 
         if (e.type === 'zergling' && Math.abs(p.x - e.x) < 54 && Math.abs(p.y - e.y) < 42) {
           e.facing = p.x >= e.x ? 1 : -1;

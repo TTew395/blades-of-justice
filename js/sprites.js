@@ -62,7 +62,7 @@ window.Sprites = (() => {
     return img && img.complete && img.naturalWidth > 0;
   }
 
-  function drawAnimFrame(ctx, animName, frameIdx, cx, bottomY, scale = 0.5) {
+  function drawAnimFrame(ctx, animName, frameIdx, cx, bottomY, scale = 0.5, align = 'center') {
     const arr = anims[animName];
     if (!arr || arr.length === 0) return false;
     const idx = ((frameIdx % arr.length) + arr.length) % arr.length;
@@ -70,7 +70,10 @@ window.Sprites = (() => {
     if (!ready(img)) return false;
     const dw = Math.round(img.naturalWidth * scale);
     const dh = Math.round(img.naturalHeight * scale);
-    ctx.drawImage(img, Math.round(cx - dw / 2), Math.round(bottomY - dh), dw, dh);
+    let dx = Math.round(cx - dw / 2);
+    if (align === 'left') dx = Math.round(cx - 22);
+    else if (align === 'right') dx = Math.round(cx - dw + 22);
+    ctx.drawImage(img, dx, Math.round(bottomY - dh), dw, dh);
     return true;
   }
 
@@ -250,15 +253,16 @@ window.Sprites = (() => {
     if (p.attackAnimActive && !p.diveSlam) {
       const frame = Math.floor(p.attackAnimTime / 0.04) % 10;
       const anim = p.facing >= 0 ? 'zealot_attack_right' : 'zealot_attack_left';
-      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.70);
+      const align = p.facing >= 0 ? 'left' : 'right';
+      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.70, align);
     } else if (Math.abs(p.vx) > 25 || !p.onGround) {
       const frame = p.onGround ? Math.floor(time * 15) : 2;
       const anim = p.facing >= 0 ? 'zealot_run_right' : 'zealot_run_left';
-      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.36);
+      drawn = drawAnimFrame(ctx, anim, frame, cx, bottomY, 0.44);
     } else {
       // Zealot idle animation only plays after ~10 seconds without user input
       const frame = p.idleTime >= 10 ? Math.floor((p.idleTime - 10) * 10) : 0;
-      drawn = drawAnimFrame(ctx, 'zealot_idle', frame, cx, bottomY, 0.50);
+      drawn = drawAnimFrame(ctx, 'zealot_idle', frame, cx, bottomY, 0.66);
     }
 
     if (!drawn && ready(images.zealot)) {
@@ -309,7 +313,7 @@ window.Sprites = (() => {
 
     let drawn = false;
     if (e.shootFlash > 0) {
-      const shootAnim = e.facing >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
+      const shootAnim = e.vx >= 0 ? 'marine_shoot_right' : 'marine_shoot_left';
       const frame = Math.floor((e.shootAnimTime || 0) / 0.05) % 2;
       drawn = drawAnimFrame(ctx, shootAnim, frame, cx, bottomY, 0.52);
     } else {
