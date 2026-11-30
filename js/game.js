@@ -17,6 +17,8 @@
     jump: 'KeyZ',
     attack: 'KeyX',
     dash: 'ShiftLeft',
+    pause: 'KeyP',
+    restart: 'KeyR',
   };
 
   const CONTROL_LABELS = {
@@ -26,6 +28,8 @@
     jump: 'Jump & Wall-Jump',
     attack: 'Psi-Blade Slash',
     dash: 'Zealot Charge (Dash)',
+    pause: 'Pause / Resume',
+    restart: 'Restart Stage',
   };
 
   function loadControls() {
@@ -42,6 +46,10 @@
 
   function formatKeyCode(code) {
     if (!code) return '?';
+    if (code === 'Mouse0') return 'LMB';
+    if (code === 'Mouse1') return 'MMB';
+    if (code === 'Mouse2') return 'RMB';
+    if (code.startsWith('Mouse')) return 'Mouse ' + (Number(code.slice(5)) + 1);
     if (code === 'Space') return 'Space';
     if (code === 'ArrowLeft') return '←';
     if (code === 'ArrowRight') return '→';
@@ -64,7 +72,7 @@
       <div class="control-group"><kbd>${formatKeyCode(controls.attack)}</kbd> Psi-Blade</div>
       <div class="control-group"><kbd>${formatKeyCode(controls.down)}</kbd> + <kbd>${formatKeyCode(controls.attack)}</kbd> (Air) Dive-Slam</div>
       <div class="control-group"><kbd>${formatKeyCode(controls.dash)}</kbd> Zealot Charge</div>
-      <div class="control-group"><kbd>P</kbd> Pause · <kbd>R</kbd> Retry</div>
+      <div class="control-group"><kbd>${formatKeyCode(controls.pause)}</kbd> Pause · <kbd>${formatKeyCode(controls.restart)}</kbd> Retry</div>
     `;
   }
 
@@ -80,8 +88,9 @@
 
       const btn = document.createElement('button');
       btn.className = 'keybind-btn' + (listeningAction === action ? ' listening' : '');
-      btn.textContent = listeningAction === action ? 'Press a key...' : formatKeyCode(controls[action]);
-      btn.addEventListener('click', () => {
+      btn.textContent = listeningAction === action ? 'Key or Mouse...' : formatKeyCode(controls[action]);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
         listeningAction = action;
         renderKeybindModal();
       });
@@ -194,13 +203,13 @@
     if (!keys[e.code]) justPressed[e.code] = true;
     keys[e.code] = true;
 
-    if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (isActionJust('pause') || e.code === 'Escape') {
       if (!controlsModal.classList.contains('hidden')) {
         closeControlsModal();
       } else if (state === 'playing') state = 'paused';
       else if (state === 'paused') state = 'playing';
     }
-    if (e.code === 'KeyR' && (state === 'playing' || state === 'gameover' || state === 'paused')) {
+    if (isActionJust('restart') && (state === 'playing' || state === 'gameover' || state === 'paused')) {
       loadLevel(currentLevelIdx);
     }
     if (e.code === 'KeyU' && state === 'stages') {
@@ -211,6 +220,33 @@
   });
 
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  window.addEventListener('mousedown', (e) => {
+    const mCode = 'Mouse' + e.button;
+    if (listeningAction) {
+      e.preventDefault();
+      controls[listeningAction] = mCode;
+      localStorage.setItem('boj_controls', JSON.stringify(controls));
+      renderControlsFooter();
+      listeningAction = null;
+      renderKeybindModal();
+      return;
+    }
+    if (e.target === canvas && state === 'playing') {
+      if (!keys[mCode]) justPressed[mCode] = true;
+      keys[mCode] = true;
+      if (isActionJust('pause')) state = 'paused';
+      if (isActionJust('restart')) loadLevel(currentLevelIdx);
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    keys['Mouse' + e.button] = false;
+  });
+
+  canvas.addEventListener('contextmenu', (e) => {
+    if (state === 'playing' || listeningAction) e.preventDefault();
+  });
 
   document.getElementById('btn-stages').addEventListener('click', () => {
     closeControlsModal();
@@ -452,11 +488,13 @@
       }
     }
 
-    const moveDir = (isActionDown('right') ? 1 : 0) - (isActionDown('left') ? 1 : 0);
+    const rawMoveDir = (isActionDown('right') ? 1 : 0) - (isActionDown('left') ? 1 : 0);
+    // Attacking and moving are mutually exclusive
+    const moveDir = p.attackAnimActive ? 0 : rawMoveDir;
     if (moveDir !== 0 && !p.dashing) p.facing = moveDir;
 
     const hasInput =
-      moveDir !== 0 ||
+      rawMoveDir !== 0 ||
       isActionDown('jump') ||
       isActionDown('attack') ||
       isActionDown('dash') ||
@@ -467,7 +505,8 @@
       p.idleTime += dt;
     }
 
-    if (isActionJust('dash') && p.dashCooldown <= 0 && !p.dashing) {
+    // Dash (Zealot Charge) — blocked while attacking
+    if (isActionJust('dash') && !p.attackAnimActive && p.dashCooldown <= 0 && !p.dashing) {
       p.dashing = true; p.dashTimer = 0.16; p.dashCooldown = 0.45;
       p.vx = p.facing * 560; p.vy = 0; AudioFX.dash();
     }
@@ -476,6 +515,8 @@
       p.dashTimer -= dt;
       p.afterimages.push({ x: p.x, y: p.y, life: 0.16 });
       if (p.dashTimer <= 0) p.dashing = false;
+    } else if (p.attackAnimActive && p.onGround) {
+      p.vx = 0;
     } else {
       const targetVx = moveDir * 275;
       const accel = p.onGround ? 2400 : 1650;
@@ -969,12 +1010,14 @@
 
     const demoZealot = createPlayer(W / 2 - 14, 200);
     demoZealot.facing = 1;
+    demoZealot.vx = 180;
+    demoZealot.onGround = true;
     Sprites.drawZealot(ctx, demoZealot, time);
 
-    const demoZerg = { x: W / 2 - 145, y: 214, w: 30, h: 28, facing: 1, hitFlash: 0 };
+    const demoZerg = { id: 0.1, x: W / 2 - 145, y: 214, w: 30, h: 28, facing: 1, hitFlash: 0, attackTimer: 0 };
     Sprites.drawZergling(ctx, demoZerg, time);
 
-    const demoMarine = { x: W / 2 + 115, y: 202, w: 28, h: 40, facing: -1, vx: 0, shootFlash: 0, hitFlash: 0 };
+    const demoMarine = { id: 0.2, x: W / 2 + 115, y: 202, w: 28, h: 40, facing: -1, vx: -55, shootFlash: 0, hitFlash: 0 };
     Sprites.drawMarine(ctx, demoMarine, time);
 
     ctx.textAlign = 'center';
