@@ -48,10 +48,19 @@ window.LEVELS = [
       { x: 3560, y: 410, w: 200, h: 24 },
       { x: 3840, y: 280, w: 240, h: 24 },
       { x: 3980, y: 630, w: 40, h: 70 },
-      // Final elevated approach
+      // Final elevated approach + off-path secret perches
       { x: 4220, y: 520, w: 220, h: 530 },
       { x: 4300, y: 390, w: 150, h: 24 },
       { x: 4510, y: 340, w: 290, h: 710 },
+      // Obscure off-path Artifact #1 perch (far upper-left behind start wall)
+      { x: 70, y: 320, w: 140, h: 24 },
+      { x: 240, y: 420, w: 110, h: 24 },
+      { x: 380, y: 540, w: 110, h: 24 },
+      { x: 220, y: 660, w: 120, h: 24 },
+      // Obscure off-path Artifact #2 high ceiling vault above interior
+      { x: 1480, y: 200, w: 190, h: 24 },
+      // Obscure off-path Artifact #3 far upper-right spire above Warp Gate
+      { x: 4580, y: 155, w: 160, h: 24 },
     ],
     graphics: [
       { style: 'wall', x: 0, y: 220, w: 56, h: 830 },
@@ -79,6 +88,12 @@ window.LEVELS = [
       { style: 'hull', x: 4220, y: 520, w: 220, h: 530 },
       { style: 'catwalk', x: 4300, y: 390, w: 150, h: 24 },
       { style: 'hull', x: 4510, y: 340, w: 290, h: 710 },
+      { style: 'bunker', x: 70, y: 320, w: 140, h: 24 },
+      { style: 'catwalk', x: 240, y: 420, w: 110, h: 24 },
+      { style: 'catwalk', x: 380, y: 540, w: 110, h: 24 },
+      { style: 'catwalk', x: 220, y: 660, w: 120, h: 24 },
+      { style: 'bunker', x: 1480, y: 200, w: 190, h: 24 },
+      { style: 'bunker', x: 4580, y: 155, w: 160, h: 24 },
     ],
     checkpoints: [
       { x: 1510, y: 760, w: 32, h: 52 },
@@ -90,9 +105,9 @@ window.LEVELS = [
       { x: 3504, y: 642, w: 56, h: 58 },
     ],
     artifacts: [
-      { x: 1120, y: 770, w: 36, h: 36 },
-      { x: 2040, y: 292, w: 36, h: 36 },
-      { x: 3960, y: 232, w: 36, h: 36 },
+      { x: 92, y: 276, w: 36, h: 36 },
+      { x: 1510, y: 156, w: 36, h: 36 },
+      { x: 4680, y: 111, w: 36, h: 36 },
     ],
     minerals: [
       { x: 420, y: 780 },
@@ -106,7 +121,8 @@ window.LEVELS = [
       { x: 4360, y: 350 },
     ],
     enemies: [
-      // Strategic Marines (10) + Marauders (2) + Artifact Guards
+      // Strategic Marines (10) + Marauders (2) + Obscure Artifact Guards
+      { type: 'marine', x: 140, y: 280, patrol: [80, 195], upgrades: { atk: 2, def: 1, hp: 2 } },
       { type: 'marine', x: 440, y: 780, patrol: [260, 560] },
       { type: 'marine', x: 830, y: 670, patrol: [770, 910] },
       { type: 'marine', x: 1050, y: 590, patrol: [940, 1180] },
@@ -167,10 +183,17 @@ window.LEVELS = [
       { x: 3560, y: 580, w: 440, h: 28 },
       { x: 3680, y: 430, w: 240, h: 26 },
       { x: 4080, y: 675, w: 40, h: 65 },
-      // High-altitude final ascent
+      // High-altitude final ascent + obscure off-path artifact ledges
       { x: 4260, y: 620, w: 260, h: 500 },
       { x: 4320, y: 420, w: 180, h: 26 },
       { x: 4620, y: 300, w: 380, h: 820 },
+      // Off-path Artifact #1 high left canyon pocket
+      { x: 740, y: 380, w: 130, h: 24 },
+      { x: 740, y: 550, w: 130, h: 24 },
+      // Off-path Artifact #2 low chasm ledge under bridge
+      { x: 2450, y: 920, w: 220, h: 24 },
+      // Off-path Artifact #3 high spire above final bunker
+      { x: 4680, y: 150, w: 150, h: 24 },
     ],
     graphics: [
       { style: 'wall', x: 0, y: 220, w: 50, h: 900 },
@@ -197,6 +220,10 @@ window.LEVELS = [
       { style: 'hull', x: 4260, y: 620, w: 260, h: 500 },
       { style: 'catwalk', x: 4320, y: 420, w: 180, h: 26 },
       { style: 'hull', x: 4620, y: 300, w: 380, h: 820 },
+      { style: 'bunker', x: 740, y: 380, w: 130, h: 24 },
+      { style: 'catwalk', x: 740, y: 550, w: 130, h: 24 },
+      { style: 'bunker', x: 2450, y: 920, w: 220, h: 24 },
+      { style: 'bunker', x: 4680, y: 150, w: 150, h: 24 },
     ],
     checkpoints: [
       { x: 1180, y: 600, w: 32, h: 52 },
@@ -208,9 +235,9 @@ window.LEVELS = [
       { x: 3504, y: 682, w: 56, h: 58 },
     ],
     artifacts: [
-      { x: 1005, y: 212, w: 36, h: 36 },
-      { x: 1840, y: 342, w: 36, h: 36 },
-      { x: 3820, y: 382, w: 36, h: 36 },
+      { x: 765, y: 336, w: 36, h: 36 },
+      { x: 2540, y: 876, w: 36, h: 36 },
+      { x: 4725, y: 106, w: 36, h: 36 },
     ],
     minerals: [
       { x: 300, y: 860 },
@@ -224,6 +251,9 @@ window.LEVELS = [
       { x: 4390, y: 380 },
     ],
     enemies: [
+      { type: 'marine', x: 780, y: 340, patrol: [745, 855], upgrades: { atk: 2, def: 2, hp: 2 } },
+      { type: 'marauder', x: 2560, y: 872, patrol: [2460, 2650], upgrades: { atk: 2, def: 2, hp: 2 } },
+      { type: 'marine', x: 4740, y: 110, patrol: [4690, 4815], upgrades: { atk: 2, def: 2, hp: 3 } },
       { type: 'marine', x: 410, y: 860, patrol: [260, 500] },
       { type: 'marine', x: 740, y: 800, patrol: [630, 880] },
       { type: 'marine', x: 1420, y: 620, patrol: [1250, 1750] },
@@ -278,9 +308,16 @@ window.LEVELS = [
       { x: 3670, y: 460, w: 180, h: 26 },
       { x: 3920, y: 440, w: 260, h: 26 },
       { x: 3920, y: 720, w: 360, h: 360 },
-      // Final fortified landing pad
+      // Final fortified landing pad + obscure off-path sky perches
       { x: 4360, y: 460, w: 320, h: 620 },
       { x: 4750, y: 310, w: 350, h: 770 },
+      // Off-path Artifact #1 high sky perch above start
+      { x: 640, y: 420, w: 140, h: 24 },
+      { x: 440, y: 290, w: 140, h: 24 },
+      // Off-path Artifact #2 deep under-station pocket
+      { x: 2220, y: 940, w: 240, h: 24 },
+      // Off-path Artifact #3 high spire above final pad
+      { x: 4420, y: 220, w: 160, h: 24 },
     ],
     graphics: [
       { style: 'hull', x: 0, y: 820, w: 440, h: 260 },
@@ -300,6 +337,10 @@ window.LEVELS = [
       { style: 'hull', x: 3920, y: 720, w: 360, h: 360 },
       { style: 'hull', x: 4360, y: 460, w: 320, h: 620 },
       { style: 'hull', x: 4750, y: 310, w: 350, h: 770 },
+      { style: 'catwalk', x: 640, y: 420, w: 140, h: 24 },
+      { style: 'bunker', x: 440, y: 290, w: 140, h: 24 },
+      { style: 'bunker', x: 2220, y: 940, w: 240, h: 24 },
+      { style: 'bunker', x: 4420, y: 220, w: 160, h: 24 },
     ],
     checkpoints: [
       { x: 1240, y: 600, w: 32, h: 52 },
@@ -311,9 +352,9 @@ window.LEVELS = [
       { x: 4004, y: 662, w: 56, h: 58 },
     ],
     artifacts: [
-      { x: 1640, y: 492, w: 36, h: 36 },
-      { x: 2540, y: 382, w: 36, h: 36 },
-      { x: 4080, y: 392, w: 36, h: 36 },
+      { x: 465, y: 246, w: 36, h: 36 },
+      { x: 2320, y: 896, w: 36, h: 36 },
+      { x: 4475, y: 176, w: 36, h: 36 },
     ],
     minerals: [
       { x: 600, y: 700 },
@@ -327,6 +368,9 @@ window.LEVELS = [
       { x: 4520, y: 420 },
     ],
     enemies: [
+      { type: 'marine', x: 500, y: 250, patrol: [450, 565], upgrades: { atk: 2, def: 2, hp: 2 } },
+      { type: 'marauder', x: 2350, y: 892, patrol: [2230, 2440], upgrades: { atk: 3, def: 2, hp: 3 } },
+      { type: 'marine', x: 4480, y: 180, patrol: [4430, 4565], upgrades: { atk: 3, def: 2, hp: 3 } },
       { type: 'marine', x: 300, y: 780, patrol: [220, 390] },
       { type: 'liberator', x: 660, y: 180, patrol: [540, 860] },
       { type: 'marine', x: 910, y: 610, patrol: [820, 1020] },
@@ -387,6 +431,12 @@ window.LEVELS = [
       { x: 4120, y: 450, w: 220, h: 26 },
       { x: 4510, y: 695, w: 40, h: 65 },
       { x: 4680, y: 420, w: 520, h: 700 },
+      // Off-path Artifact #1 high left vault above first interior
+      { x: 530, y: 340, w: 140, h: 24 },
+      // Off-path Artifact #2 high upper-right vault above arena
+      { x: 2940, y: 310, w: 180, h: 24 },
+      // Off-path Artifact #3 far right high ledge past Warp Gate
+      { x: 4960, y: 200, w: 160, h: 24 },
     ],
     graphics: [
       { style: 'hull', x: 0, y: 860, w: 460, h: 260 },
@@ -410,6 +460,9 @@ window.LEVELS = [
       { style: 'bunker', x: 4120, y: 450, w: 220, h: 26 },
       { style: 'bunker', x: 4510, y: 695, w: 40, h: 65 },
       { style: 'hull', x: 4680, y: 420, w: 520, h: 700 },
+      { style: 'bunker', x: 530, y: 340, w: 140, h: 24 },
+      { style: 'bunker', x: 2940, y: 310, w: 180, h: 24 },
+      { style: 'bunker', x: 4960, y: 200, w: 160, h: 24 },
     ],
     checkpoints: [
       { x: 1130, y: 690, w: 32, h: 52 },
@@ -421,9 +474,9 @@ window.LEVELS = [
       { x: 2444, y: 742, w: 56, h: 58 },
     ],
     artifacts: [
-      { x: 760, y: 492, w: 36, h: 36 },
-      { x: 2740, y: 432, w: 36, h: 36 },
-      { x: 4220, y: 402, w: 36, h: 36 },
+      { x: 565, y: 296, w: 36, h: 36 },
+      { x: 3010, y: 266, w: 36, h: 36 },
+      { x: 5020, y: 156, w: 36, h: 36 },
     ],
     minerals: [
       { x: 760, y: 500 },
@@ -436,6 +489,9 @@ window.LEVELS = [
       { x: 4860, y: 380 },
     ],
     enemies: [
+      { type: 'marine', x: 600, y: 300, patrol: [540, 655], upgrades: { atk: 3, def: 2, hp: 3 } },
+      { type: 'marauder', x: 3020, y: 262, patrol: [2950, 3100], upgrades: { atk: 3, def: 3, hp: 3 } },
+      { type: 'marine', x: 5040, y: 160, patrol: [4970, 5100], upgrades: { atk: 3, def: 3, hp: 3 } },
       { type: 'marine', x: 640, y: 780, patrol: [540, 760] },
       { type: 'marine', x: 780, y: 780, patrol: [700, 950] },
       { type: 'marine', x: 740, y: 500, patrol: [700, 830], upgrades: { atk: 2, def: 2, hp: 3 } },
@@ -498,6 +554,13 @@ window.LEVELS = [
       { x: 4030, y: 680, w: 150, h: 22 },
       { x: 3380, y: 120, w: 32, h: 700 },
       { x: 4368, y: 120, w: 32, h: 700 },
+      // Off-path Artifact #1 high left perch above spawn
+      { x: 70, y: 420, w: 140, h: 24 },
+      { x: 240, y: 560, w: 120, h: 24 },
+      // Off-path Artifact #2 high vault above wall-jump chimney
+      { x: 1680, y: 240, w: 160, h: 24 },
+      // Off-path Artifact #3 high right sniper perch above inner core
+      { x: 2820, y: 290, w: 180, h: 24 },
     ],
     graphics: [
       { style: 'hull', x: 0, y: 820, w: 560, h: 230 },
@@ -517,6 +580,10 @@ window.LEVELS = [
       { style: 'catwalk', x: 4030, y: 680, w: 150, h: 22 },
       { style: 'wall', x: 3380, y: 120, w: 32, h: 700 },
       { style: 'wall', x: 4368, y: 120, w: 32, h: 700 },
+      { style: 'bunker', x: 70, y: 420, w: 140, h: 24 },
+      { style: 'catwalk', x: 240, y: 560, w: 120, h: 24 },
+      { style: 'bunker', x: 1680, y: 240, w: 160, h: 24 },
+      { style: 'bunker', x: 2820, y: 290, w: 180, h: 24 },
     ],
     checkpoints: [
       { x: 1680, y: 700, w: 32, h: 52 },
@@ -527,9 +594,9 @@ window.LEVELS = [
       { x: 3164, y: 702, w: 56, h: 58 },
     ],
     artifacts: [
-      { x: 960, y: 452, w: 36, h: 36 },
-      { x: 1525, y: 380, w: 36, h: 36 },
-      { x: 2620, y: 452, w: 36, h: 36 },
+      { x: 110, y: 376, w: 36, h: 36 },
+      { x: 1740, y: 196, w: 36, h: 36 },
+      { x: 2890, y: 246, w: 36, h: 36 },
     ],
     minerals: [
       { x: 420, y: 780 },
@@ -541,6 +608,9 @@ window.LEVELS = [
       { x: 4100, y: 640 },
     ],
     enemies: [
+      { type: 'marine', x: 140, y: 380, patrol: [80, 195], upgrades: { atk: 3, def: 2, hp: 3 } },
+      { type: 'marine', x: 1750, y: 200, patrol: [1690, 1825], upgrades: { atk: 3, def: 3, hp: 3 } },
+      { type: 'marauder', x: 2900, y: 242, patrol: [2830, 2980], upgrades: { atk: 3, def: 3, hp: 3 } },
       { type: 'marine', x: 380, y: 780, patrol: [260, 480] },
       { type: 'marauder', x: 920, y: 732, patrol: [740, 1220] },
       { type: 'marine', x: 920, y: 600, patrol: [840, 1050] },

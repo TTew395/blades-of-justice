@@ -687,7 +687,7 @@
     checkpoints.forEach((cp) => {
       if (!cp.active && aabb(p, cp)) {
         cp.active = true; p.respawnX = cp.x; p.respawnY = cp.y - 10;
-        p.shield = p.maxShield; p.hp = Math.min(p.maxHp, p.hp + 25);
+        p.shield = p.maxShield;
         AudioFX.checkpoint();
         addFloatText(cp.x + 16, cp.y - 12, 'PYLON CHECKPOINT!', '#52f2ff');
       }
@@ -747,7 +747,6 @@
       if (!m.collected && aabb(p, m)) {
         m.collected = true;
         p.shield = Math.min(p.maxShield, p.shield + 20);
-        p.hp = Math.min(p.maxHp, p.hp + 15);
         score += 100;
         if (score > bestScore) { bestScore = score; localStorage.setItem('boj_best_score', String(bestScore)); }
         AudioFX.pickup();
@@ -1058,39 +1057,34 @@
   }
 
   function drawHUD() {
-    // Video-accurate Top-Left HUD: Bob's lavender head icon + angled gold-framed cyan bar!
-    const barX = 44;
-    const barY = 20;
-    const barW = 210;
-    const barH = 16;
+    // Top-left HUD: Bob's portrait + separate Shield (cyan) & Health (green/red) bars
+    const barX = 46;
+    const barW = 205;
 
-    // Angled gold outer frame
     ctx.save();
-    ctx.fillStyle = '#181c26';
+    // Shield bar (top, cyan, regenerates)
+    ctx.fillStyle = '#141a26';
+    ctx.strokeStyle = '#38e8ff';
+    ctx.lineWidth = 2;
+    ctx.fillRect(barX, 14, barW, 11);
+    ctx.fillStyle = '#38e8ff';
+    ctx.fillRect(barX, 14, barW * (player.shield / player.maxShield), 11);
+    ctx.strokeRect(barX, 14, barW, 11);
+
+    // Health bar (bottom, green/red, does NOT regenerate)
+    ctx.fillStyle = '#241218';
     ctx.strokeStyle = '#e8a818';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(barX, barY + 4);
-    ctx.lineTo(barX + barW, barY);
-    ctx.lineTo(barX + barW - 10, barY + barH);
-    ctx.lineTo(barX, barY + barH);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Combined HP + Shield fill in bright cyan (with green/red tint if shield depleted)
-    const totalPct = (player.hp + player.shield) / (player.maxHp + player.maxShield);
-    ctx.save();
-    ctx.clip();
-    ctx.fillStyle = player.shield > 0 ? '#32a8ff' : (player.hp > 30 ? '#49d46a' : '#ff4d4d');
-    ctx.fillRect(barX, barY, barW * totalPct, barH);
-    ctx.restore();
+    ctx.lineWidth = 2;
+    ctx.fillRect(barX, 29, barW, 13);
+    ctx.fillStyle = player.hp > 30 ? '#49d46a' : '#ff4d4d';
+    ctx.fillRect(barX, 29, barW * (player.hp / player.maxHp), 13);
+    ctx.strokeRect(barX, 29, barW, 13);
 
     // Bob's head icon overlapping left end
-    Sprites.drawZealotPortrait(ctx, 28, 30);
+    Sprites.drawZealotPortrait(ctx, 28, 28);
     ctx.restore();
 
-    // Primary & Secondary Objectives below the health bar
+    // Primary & Secondary Objectives below the health & shield bars
     ctx.save();
     ctx.textAlign = 'left';
     const primaryText = boss && boss.hp > 0 ? 'OBJECTIVE: Defeat THOR & Reach Warp Gate' : 'OBJECTIVE: Get to the Warp Gate';
@@ -1103,21 +1097,21 @@
 
     ctx.font = 'bold 11px Segoe UI, sans-serif';
     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-    ctx.fillText(primaryText, 23, 55);
+    ctx.fillText(primaryText, 23, 60);
     ctx.fillStyle = '#f6d586';
-    ctx.fillText(primaryText, 22, 54);
+    ctx.fillText(primaryText, 22, 59);
 
     if (secondaryText) {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillText(secondaryText, 23, 71);
+      ctx.fillText(secondaryText, 23, 76);
       ctx.fillStyle = allArt ? '#4cff88' : '#7bf5a8';
-      ctx.fillText(secondaryText, 22, 70);
+      ctx.fillText(secondaryText, 22, 75);
     }
     const upText = `UPGRADES: ATK ${playerUpgrades.atk} · DEF ${playerUpgrades.def} · HP ${playerUpgrades.hp}`;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-    ctx.fillText(upText, 23, 87);
+    ctx.fillText(upText, 23, 92);
     ctx.fillStyle = '#38e8ff';
-    ctx.fillText(upText, 22, 86);
+    ctx.fillText(upText, 22, 91);
     ctx.restore();
 
     // Top-center Stage + Score pill
